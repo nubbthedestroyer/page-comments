@@ -493,6 +493,12 @@ def main():
                    "folders": {"comments": root_path(), "program": os.path.dirname(HERE)}})
         elif message.get("type") == "save":
             reply({"ok": True, "batches": save_all(message["comments"], message.get("wake", False))})
+        elif message.get("type") == "update":
+            import update
+            before = build()
+            with update.alone():
+                update.update(again=False)
+            reply({"ok": True, "changed": build() != before, "version": version()})
         elif message.get("type") == "target":
             try:
                 reply({"ok": True, "name": change_target(message.get("name"), message.get("session"))})

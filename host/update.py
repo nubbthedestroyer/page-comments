@@ -51,7 +51,7 @@ def newest(branch):
     return out.split()[0] if out else None
 
 
-def install(commit):
+def install(commit, older):
     if not os.path.isdir(os.path.join(SOURCE, ".git")):
         run("git", "init", "-q", SOURCE)
     run("git", "-C", SOURCE, "fetch", "-q", "--depth=1", state()["repo"], commit)
@@ -62,6 +62,9 @@ def install(commit):
             compile(f.read(), name, "exec")
     with open(os.path.join(SOURCE, "extension", "manifest.json")) as f:
         version = json.load(f)["version"]
+    number = lambda v: [int(n) for n in (v or "0").split(".")]
+    if not older and number(version) < number(host.version()):
+        raise RuntimeError(f"It is {version}, older than the {host.version()} you have. To go back anyway, run follow with that branch.")
     run("bash", os.path.join(SOURCE, "install.sh"))
     return version
 
@@ -74,8 +77,9 @@ def alone(wait=True):
         yield
 
 
-def update(by_itself=False):
-    """Returns what happened, in words. By itself, it tries a commit that failed only once. Call it inside alone()."""
+def update(by_itself=False, again=True, older=False):
+    """Returns what happened, in words. By itself, it tries a commit that failed only once. With again,
+    it installs one that is already here once more. Call it inside alone()."""
     s = state()
     if by_itself and not s["auto"]:
         return "Automatic updates are off."
@@ -89,14 +93,14 @@ def update(by_itself=False):
     except Exception as e:  # offline, or no sign-in: the next check tries again
         keep(error=f"Could not reach the repository: {e}")
         raise
-    if by_itself and commit == s.get("commit"):
+    if not again and commit == s.get("commit"):
         if s.get("error"):
             keep(error=None)
         return "Already the newest version."
     if by_itself and commit == s.get("failed"):
         return "This version failed to install before."
     try:
-        version = install(commit)
+        version = install(commit, older)
     except Exception as e:
         keep(failed=commit, error=f"Could not install {commit[:7]}: {e}")
         raise
@@ -121,7 +125,7 @@ def main(args):
         return
     if what == "check" and len(args) == 1:
         with contextlib.suppress(BlockingIOError), alone(wait=False):
-            print(update(by_itself=True))
+            print(update(by_itself=True, again=False))
         return
     if what not in ("now", "auto", "manual", "follow") or len(args) != (2 if what == "follow" else min(len(args), 1)):
         sys.exit(__doc__)
@@ -133,7 +137,7 @@ def main(args):
             if not newest(args[1]):
                 sys.exit(f"There is no branch called {args[1]}.")
             keep(branch=args[1])
-        print(update())
+        print(update(older=what == "follow"))
         if what == "auto":
             keep(auto=True)
             print(f"From now on, new versions on {state()['branch']} install themselves while Chrome is open.")

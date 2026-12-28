@@ -32,6 +32,9 @@ extension reloads itself. If a comment toolbar is open, the icon says **new** an
 This runs whatever is on that branch, so turn it on only if you trust everyone who can change it. It uses the sign-in
 that `git` already has on your Mac.
 
+**Check for updates** in the toolbar's settings does it once, right away. For an install from the Chrome Web Store, that
+button asks Chrome instead, and this script isn't needed for the extension.
+
 | Command | What it does |
 | --- | --- |
 | `update.py` | Installs the newest version now |

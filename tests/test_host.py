@@ -205,11 +205,22 @@ class Host(unittest.TestCase):
         change("extension/picker.js", "// three\n")
         self.assertNotEqual(hear()["build"], first["build"])
         self.assertIn("// three", read("extension/picker.js"))
+        # The button in the settings, which looks but doesn't install the same thing twice.
+        self.host = os.path.join(app, "host")
+        self.assertEqual(self.ask({"type": "update"}), {"ok": True, "changed": False, "version": json.loads(read("extension/manifest.json"))["version"]})
         # One that can't run is not installed, and the working one stays.
         change("host/host.py", "def broken(\n")
         self.assertNotEqual(up().returncode, 0)
         self.assertNotIn("def broken", read("host/host.py"))
         self.assertIn("Could not install", up("status").stdout)
+        git("reset", "-q", "--hard", "HEAD~1")
+        # Nor is an older one, unless it is asked for by name.
+        with open(os.path.join(repo, "extension/manifest.json"), "r+") as f:
+            old = dict(json.load(f), version="1.2.0")
+            f.seek(0), f.truncate(), json.dump(old, f)
+        git("commit", "-qam", "older")
+        self.assertIn("older than", up().stderr)
+        self.assertIn("Installed 1.2.0", up("follow", "main").stdout)
         git("reset", "-q", "--hard", "HEAD~1")
         # Trying a branch, until it is merged and deleted.
         git("checkout", "-qb", "try")

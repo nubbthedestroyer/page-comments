@@ -45,5 +45,12 @@ table in the README, INSTALL.md and `setup.py status`.
 
 ## Next
 
+**Updates for many computers.** `host/update.py` is for developers: it needs git and access to this repo. Everybody else
+gets the extension from the Chrome Web Store, and Chrome updates it at startup and every few hours
+([source](https://developer.chrome.com/docs/extensions/develop/concepts/extensions-update-lifecycle)). `worker.js` already
+handles that: it loads a waiting store update once the toolbars are closed, and the settings button asks Chrome to look.
+Neither has run against the real store. The store doesn't update the local add-on, so that needs a signed installer with
+its own updates, and the extension has to keep working with older add-ons.
+
 The Chrome Web Store: `store/listing.md` has the finished text, and under "Before submitting" what is still missing.
 Nothing has been submitted. The repo has no licence yet, which is the owner's choice.

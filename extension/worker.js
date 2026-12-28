@@ -16,7 +16,7 @@ async function openTabs(change) {
   const { open = [] } = await chrome.storage.session.get("open");
   const next = change ? change(new Set(open)) : new Set(open);
   if (change) await chrome.storage.session.set({ open: [...next] });
-  if (change && ready && !next.size) setTimeout(() => renew(...ready), 0);
+  if (change && ready && !next.size) setTimeout(() => load(ready), 0);
   return next;
 }
 
@@ -82,16 +82,22 @@ async function hello(tab) {
 }
 
 // Loads what install.sh put on disk, once for each build, so that an extension
-// loaded from some other folder doesn't reload for ever. A reload cuts off open
-// toolbars, so it waits until the last one is closed.
-let ready = null;
+// loaded from some other folder doesn't reload for ever.
 async function renew(onDisk, build) {
-  if (!onDisk || chrome.runtime.getManifest().update_url) return;
+  if (!onDisk || fromStore()) return;
   const found = build ? `${onDisk} ${build}` : onDisk;
   const { renewed } = await chrome.storage.local.get("renewed");
   if (renewed === found || (!build && onDisk === VERSION)) return;
   if (!renewed && onDisk === VERSION) return chrome.storage.local.set({ renewed: found }); // just installed
-  ready = [onDisk, build];
+  await load(found);
+}
+const fromStore = () => Boolean(chrome.runtime.getManifest().update_url);
+
+// Reloads into the new version. That cuts off open toolbars, so it waits until
+// the last one is closed.
+let ready = null;
+async function load(found) {
+  ready = found;
   const open = await openTabs();
   if (open.size) {
     for (const tabId of open) {
@@ -102,6 +108,23 @@ async function renew(onDisk, build) {
   }
   await chrome.storage.local.set({ renewed: found });
   chrome.runtime.reload();
+}
+// Chrome installs a store update only when the extension is idle, and the open
+// connection to the add-on means it never is.
+chrome.runtime.onUpdateAvailable.addListener((u) => load(u.version));
+
+// The button in the settings. The store updates installs that came from it, and
+// update.py the ones on a developer's computer.
+async function update() {
+  const later = (version) => ({ ok: true, text: `Version ${version} is ready. Close every comment toolbar to load it.` });
+  if (fromStore()) {
+    const r = await chrome.runtime.requestUpdateCheck();
+    if (r.status === "update_available") return later(r.version);
+    return { ok: true, text: r.status === "throttled" ? "Chrome checked a moment ago. Try again later." : "You have the newest version." };
+  }
+  const r = await chrome.runtime.sendNativeMessage(HOST, { type: "update" });
+  if (!r.ok) return r;
+  return r.changed ? later(r.version) : { ok: true, text: "You have the newest version." };
 }
 
 // A thread on this computer can ask for a page to be opened with the toolbar on.
@@ -174,6 +197,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     hello: () => hello(sender.tab),
     // From the settings panel: connects a Claude session, or removes an agent.
     target: () => chrome.runtime.sendNativeMessage(HOST, { type: "target", name: msg.name, session: msg.session }),
+    update,
     // From setup.html, in the tab that becomes the page.
     tie: () => tie(sender.tab.id, msg.name).then(() => ({})),
     closed: () => openTabs((s) => (s.delete(sender.tab.id), s)).then(() => ({})),

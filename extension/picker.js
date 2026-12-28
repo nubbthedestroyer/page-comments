@@ -36,6 +36,9 @@
   .agent small { color: #a1a1aa; font-size: 11px; white-space: nowrap; }
   .agent button { border: 0; background: none; color: #a1a1aa; font-size: 12px; padding: 4px; border-radius: 4px; cursor: pointer; }
   .agent button:hover { color: #fff; }
+  .version { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 8px; border-top: 1px solid #3f3f46; color: #a1a1aa; font-size: 12px; }
+  .version button { flex: none; border: 0; background: none; color: #a1a1aa; font-size: 12px; padding: 4px; border-radius: 4px; cursor: pointer; }
+  .version button:hover { color: #fff; }
   .agents:not(:empty) { margin-bottom: 10px; }
   .panel form label { display: block; color: #d4d4d8; font-size: 12px; margin-bottom: 8px; }
   .panel form input { display: block; width: 100%; margin-top: 3px; border-radius: 6px; border: 1px solid #52525b; background: #27272a; color: #fff; padding: 6px 8px; }
@@ -80,11 +83,12 @@
     <div class="row"><button class="b" type="button">Cancel</button><button class="b on" type="submit">Connect</button></div>
   </form>
   <p class="bad" role="alert" hidden></p>
+  <div class="version"><span role="status"></span><button>Check for updates</button></div>
 </div>`;
   const $ = (s) => root.querySelector(s);
   const ui = { box: $(".box"), tag: $(".tag"), pins: $(".pins"), card: $(".card"), what: $(".what"), text: $("textarea"),
     del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), ask: $(".ask"),
-    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"),
+    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"), version: $(".version span"), update: $(".version button"),
     list: $(".list"), ready: $(".ready"), undo: $(".undo") };
   const css = document.createElement("style");
   css.textContent = "html.page-comments-on, html.page-comments-on * { cursor: crosshair !important } html.page-comments-on iframe { pointer-events: none !important }";
@@ -518,6 +522,7 @@
     await refresh();
     drawPanel();
     showForm(false);
+    ui.version.textContent = `Version ${chrome.runtime.getManifest().version}`;
     const b = ui.bar.getBoundingClientRect();
     Object.assign(ui.panel.style, { right: Math.max(8, innerWidth - b.right) + "px", bottom: innerHeight - b.top + 8 + "px" });
     ui.panel.hidden = false;
@@ -525,6 +530,13 @@
   };
   ui.panel.onkeydown = (e) => { if (e.key === "Escape") { closePanel(); ui.gear.focus(); } };
   ui.add.onclick = () => showForm(true);
+  ui.update.onclick = async () => {
+    ui.update.disabled = true;
+    ui.version.textContent = "Checking…";
+    const r = await chrome.runtime.sendMessage({ type: "update" }).catch((e) => ({ ok: false, error: String(e?.message ?? e) }));
+    ui.version.textContent = r?.ok ? r.text : `Could not update. ${r?.error ?? "Reload the extension and try again."}`;
+    ui.update.disabled = false;
+  };
   ui.form.querySelector("[type=button]").onclick = () => showForm(false);
   ui.form.oninput = () => wrong("");
   ui.form.onsubmit = (e) => {

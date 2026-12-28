@@ -11,6 +11,10 @@ const old=home+'/page-comments';
 fs.mkdirSync(home+'/.local/bin',{recursive:true});fs.mkdirSync(old+'/host',{recursive:true});cp.execSync(`git -C "${SRC}" archive efbdfde extension | tar -x -C "${old}"`); // 1.6.0
 fs.writeFileSync(home+'/.local/bin/claude','#!/bin/bash\ncat > "$HOME/told.txt"; if [ -f "$HOME/broken" ]; then echo \'{"ok":false,"error":"Session not found"}\'; else echo \'{"ok":true}\'; fi\n',{mode:0o755});
 console.log(cp.execSync(`bash "${SRC}/install.sh"`,{env:{...process.env,HOME:home}}).toString());
+// Updates come from a copy of this folder, already installed.
+const repo=T+'/repo',git=a=>cp.execSync(`git -c user.name=t -c user.email=t@example.com -C "${repo}" ${a}`).toString().trim();fs.mkdirSync(repo);
+cp.execSync(`cp -R "${SRC}/extension" "${SRC}/host" "${SRC}/install.sh" "${repo}/"`);git('init -q -b main');git('add -A');git('commit -qm one');
+fs.writeFileSync(app+'/host/update.json',JSON.stringify({repo,commit:git('rev-parse HEAD')}));
 // Chrome for Testing starts the host with the real HOME, so wrap it with the test one.
 const nm=home+'/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.desktopninjas.page_comments.json';
 const wrap=T+'/wrap.sh';fs.writeFileSync(wrap,`#!/bin/bash\nexport HOME="${home}"\nexec "${app}/host/host.py"\n`,{mode:0o755});
@@ -56,6 +60,8 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  await p.locator('[name=session]').fill('https://claude.ai/code/session_A?x=1');if(SHOTS)await p.screenshot({path:SHOTS+'/settings-form.png'});
  await p.keyboard.press('Enter');await p.locator('.agent',{hasText:'Shop chat'}).waitFor();
  ok('connected in settings and chosen',await p.locator('.agent',{hasText:'Shop chat'}).locator('input').isChecked()&&/to Shop chat/.test(await p.locator('.send').textContent()),await p.locator('.send').textContent());
+ await p.locator('.version button').click();await p.waitForFunction(()=>true);for(let i=0;i<80&&/Checking/.test(await p.locator('.version span').innerText());i++)await p.waitForTimeout(250);
+ ok('the update button says how it went',/newest version/.test(await p.locator('.version span').innerText()),await p.locator('.version span').innerText());
  if(SHOTS)await p.screenshot({path:SHOTS+'/settings-connected.png'});
  await p.locator('.agent input').first().check();await p.keyboard.press('Escape');ok('Escape closes settings',await p.locator('.panel').isHidden(),'');
  await p.locator('.pick').click();await comment('#total','show tax');await p.locator('.send').click();await p.locator('.ask button').first().waitFor();
@@ -86,13 +92,19 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  await xp.evaluate(on=>chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:on}),true);
  // 7. a newer version on disk: reloads itself, once
  for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.9.0','1.9.1'))}
- await p.reload();await p.waitForTimeout(500);if(!await p.locator('.bar').count())await inject();
+ // The add-on's open connection notices, with no toolbar needed.
  await p.waitForTimeout(4000);
  const q=await c.newPage();await q.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
  const h=await q.evaluate(()=>chrome.runtime.sendMessage({type:'hello'}).catch(e=>({version:String(e)})));
  ok('reloads itself into the new version',h.version==='1.9.1',JSON.stringify(h));
  ok('settings survive the reload',await q.evaluate(async()=>(await chrome.storage.local.get('marker')).marker)==='kept','');
  const p2=await c.newPage();await p2.goto(url+'&b=1');
+ // 7b. the button, as a store install would see it: the toolbar can't tell the difference
+ const store=await c.newPage();await store.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
+ const w3=c.serviceWorkers().at(-1);
+ const asked=await w3.evaluate(async()=>{const m=chrome.runtime.getManifest,r=chrome.runtime.requestUpdateCheck,out=[];chrome.runtime.getManifest=()=>({...m(),update_url:'x'});
+  for(const a of [{status:'no_update'},{status:'throttled'},{status:'update_available',version:'9.9'}]){chrome.runtime.requestUpdateCheck=async()=>a;out.push((await update()).text)}chrome.runtime.getManifest=m;chrome.runtime.requestUpdateCheck=r;return out}).catch(e=>[String(e)]);
+ ok('store install: the button asks Chrome',/newest/.test(asked[0])&&/later/.test(asked[1])&&/9\.9 is ready/.test(asked[2]),JSON.stringify(asked));await store.close();
  // 8. the same version number with other files, while a toolbar is open: waits for it to close
  const ctl=await c.newPage();await ctl.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
  const tab=await ctl.evaluate(async u=>{const [t]=(await chrome.tabs.query({})).filter(t=>t.url===u);await chrome.storage.session.set({open:[t.id]});return t.id},url+'&b=1');
