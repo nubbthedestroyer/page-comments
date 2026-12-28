@@ -54,7 +54,7 @@ extension may work on all sites; if you say no, click its icon on the page inste
 
     /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py send-to "Shop in Codex" codex ~/code/shop
 
-Pick that name when Send asks who gets the comments, and Send starts a new session in that folder. Add a session id at
+Pick that name in the toolbar's settings, or when Send asks who gets the comments, and Send starts a new session in that folder. Add a session id at
 the end to continue that session instead:
 
 | Tool | Command it runs | Where to find a session id |
@@ -63,7 +63,8 @@ the end to continue that session instead:
 | OpenCode (beta) | `opencode run`, `--session <id>` | `opencode session list` |
 | Antigravity (beta) | `agy --print`, `--conversation <id>` (the separate Antigravity CLI, signed in once) | `/resume` in `agy` |
 
-For a Claude Code cloud session or a Claude Projects chat, give its session id instead of a folder:
+For a Claude Code cloud session, open **Settings** in the toolbar, press **Connect a Claude session** and paste its link.
+In a terminal, or for a Claude Projects chat, give the session id instead of a folder:
 
     /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py send-to "Shop chat" claude session_...
 

@@ -43,7 +43,7 @@ address of a page the person comments on, which falls under website content and 
 ## Files
 
 - `build.sh` makes `dist/page-comments-<version>.zip`, without the `key` that fixes the id for local installs.
-- `screenshots/`: 1280x800, made with an invented shop.
+- `screenshots/`: 1280x800, made with an invented shop. They show the toolbar from before 1.7, so take new ones first.
 - Icon: `extension/icons/128.png`.
 
 ## Before submitting

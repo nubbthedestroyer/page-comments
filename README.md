@@ -20,7 +20,8 @@ detail to find the element in the code. It never sees your passwords, and needs 
 - Click the extension's icon (or press Option+Shift+C) on any page, and comment on elements or areas.
 - Let an agent open a page for you with the toolbar on, and wait for your comments.
 - Press **Send**. The first time on a site it asks who gets the comments, then it remembers. It never guesses, so one
-  project's comments don't reach another project's agent.
+  project's comments don't reach another project's agent. Send only shows up when an agent can get the comments.
+- Open **Settings** in the toolbar to connect a Claude session, or to change who gets a site's comments.
 - Press **Copy prompt** and paste it to any agent. It holds the comments themselves, so it works without any setup. When
   Send can't reach an agent, the toolbar says so and points here.
 - Send to a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.

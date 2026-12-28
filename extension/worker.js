@@ -5,7 +5,7 @@ const HOST = "com.desktopninjas.page_comments";
 // a restart, while the manifest and the page scripts are new. So this file says
 // for itself which version it is. Keep it the same as in manifest.json. It was
 // background.js before 1.7; the new name is what made Chrome drop that copy.
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });
@@ -77,7 +77,7 @@ async function hello(tab) {
   const known = await chrome.runtime.sendNativeMessage(HOST, { type: "names" }).catch(() => null);
   // The answer goes out first, because a reload cuts it off.
   setTimeout(() => renew(known?.version), 500);
-  return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], beta: known?.beta ?? {}, folders: known?.folders };
+  return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], saved: known?.saved ?? [], beta: known?.beta ?? {}, folders: known?.folders };
 }
 
 // Loads the version that install.sh put on disk, once for each version, so that
@@ -158,6 +158,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     capture: () => capture(sender.tab, msg.rect, msg.viewport),
     send: () => send(msg.name, msg.wake),
     hello: () => hello(sender.tab),
+    // From the settings panel: connects a Claude session, or removes an agent.
+    target: () => chrome.runtime.sendNativeMessage(HOST, { type: "target", name: msg.name, session: msg.session }),
     // From setup.html, in the tab that becomes the page.
     tie: () => tie(sender.tab.id, msg.name).then(() => ({})),
     closed: () => openTabs((s) => (s.delete(sender.tab.id), s)).then(() => ({})),

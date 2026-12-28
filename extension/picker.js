@@ -18,15 +18,27 @@
   .msg.bad { color: #fca5a5; }
   button.b { border: 0; border-radius: 6px; padding: 6px 10px; background: #3f3f46; color: #fff; cursor: pointer; white-space: nowrap; }
   button.b:hover { background: #52525b; }
-  button.b.on { background: ${BLUE}; }
+  button.b.on, button.b.main { background: ${BLUE}; }
   button.b:disabled { opacity: .45; cursor: default; }
   button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
   .card { width: 300px; padding: 10px; }
   .what { color: #a1a1aa; font-size: 11px; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   textarea { width: 100%; height: 72px; resize: vertical; border-radius: 6px; border: 1px solid #52525b; background: #27272a; color: #fff; padding: 6px 8px; }
-  .for { white-space: nowrap; display: flex; align-items: center; gap: 6px; color: #a1a1aa; }
-  .for input[maxlength] { width: 130px; border-radius: 6px; border: 1px solid #52525b; background: #27272a; color: #fff; padding: 5px 8px; }
-  .beta { border: 1px solid #a16207; color: #fde68a; border-radius: 6px; padding: 2px 6px; font-size: 11px; white-space: nowrap; }
+  button.icon { display: grid; place-items: center; width: 31px; height: 31px; padding: 0; }
+  .panel { position: fixed; pointer-events: auto; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 100px); overflow: auto; padding: 14px; background: #18181b; color: #fafafa; border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .panel h2 { margin: 0 0 4px; font-weight: 600; }
+  .panel p { margin: 0 0 10px; color: #a1a1aa; font-size: 12px; }
+  .panel p.bad { color: #fca5a5; margin: 8px 0 0; }
+  .agent { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+  .agent label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .agent input { margin: 0; accent-color: ${BLUE}; }
+  .agent .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent small { color: #a1a1aa; font-size: 11px; white-space: nowrap; }
+  .agent button { border: 0; background: none; color: #a1a1aa; font-size: 12px; padding: 4px; border-radius: 4px; cursor: pointer; }
+  .agent button:hover { color: #fff; }
+  .agents:not(:empty) { margin-bottom: 10px; }
+  .panel form label { display: block; color: #d4d4d8; font-size: 12px; margin-bottom: 8px; }
+  .panel form input { display: block; width: 100%; margin-top: 3px; border-radius: 6px; border: 1px solid #52525b; background: #27272a; color: #fff; padding: 6px 8px; }
   .ask { display: flex; align-items: center; gap: 6px; color: #d4d4d8; }
   .row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
   [hidden] { display: none !important; }
@@ -40,15 +52,29 @@
 </div>
 <div class="bar" role="toolbar" aria-label="Page comments">
   <button class="b pick"></button><span class="msg" role="status"></span>
-  <label class="for" title="Which agent or piece of work gets these comments. Remembered for this site.">To <input maxlength="60" placeholder="asks on Send" list="names" autocomplete="off"></label><datalist id="names"></datalist>
-  <span class="beta" title="Support for this tool is new and has not been proven in real use yet" hidden></span>
   <span class="ask" role="group" aria-label="Who gets these?" hidden></span>
   <button class="b copy" title="Copy your comments as a message you can paste to any agent">Copy prompt</button>
-  <button class="b on send"></button><button class="b shut" aria-label="Close">✕</button>
+  <button class="b on send" hidden></button>
+  <button class="b icon gear" title="Settings" aria-label="Settings" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+  <button class="b icon shut" title="Close" aria-label="Close">✕</button>
+</div>
+<div class="panel" role="dialog" aria-label="Settings" hidden>
+  <h2>Send to an agent</h2>
+  <p class="about"></p>
+  <div class="agents" role="radiogroup" aria-label="Who gets comments from this site"></div>
+  <button class="b add">Connect a Claude session</button>
+  <button class="b leave">Leave comments on this page</button>
+  <form hidden>
+    <label>Session link<input name="session" placeholder="https://claude.ai/code/session_…" autocomplete="off" spellcheck="false"></label>
+    <label>Name<input name="name" maxlength="60" placeholder="Such as Shop redesign" autocomplete="off"></label>
+    <div class="row"><button class="b" type="button">Cancel</button><button class="b on" type="submit">Connect</button></div>
+  </form>
+  <p class="bad" role="alert" hidden></p>
 </div>`;
   const $ = (s) => root.querySelector(s);
   const ui = { box: $(".box"), tag: $(".tag"), pins: $(".pins"), card: $(".card"), what: $(".what"), text: $("textarea"),
-    del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), name: $(".for input"), names: $("#names"), beta: $(".beta"), ask: $(".ask") };
+    del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), ask: $(".ask"),
+    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad") };
   const css = document.createElement("style");
   css.textContent = "html.page-comments-on, html.page-comments-on * { cursor: crosshair !important } html.page-comments-on iframe { pointer-events: none !important }";
 
@@ -161,6 +187,7 @@
 
   async function choose(target) {
     busy = true;
+    closePanel();
     mount();
     const rect = target.el ? plain(target.el.getBoundingClientRect()) : target.area;
     outline(rect, target.el ? label(target.el) : "area");
@@ -184,7 +211,7 @@
     openCard(rect, draft, "");
   }
   function openCard(r, c, text) {
-    const to = editing ? c.for : ui.name.value.trim();
+    const to = editing ? c.for : agent();
     ui.what.textContent = (to ? `For ${to}: ` : "") + (c.kind === "area" ? `Area with ${c.elements.length} elements` : c.elements[0].tag);
     ui.text.value = text;
     ui.del.hidden = !editing;
@@ -206,9 +233,10 @@
     if (!text) return ui.text.focus();
     const list = await stored();
     if (editing) await save(list.map((c) => (c.id === editing.id ? { ...c, comment: text } : c)));
-    else await save([...list, { ...draft, comment: text, for: ui.name.value.trim() }]);
+    else await save([...list, { ...draft, comment: text, for: agent() }]);
     say(HINT);
     closeCard();
+    refresh(); // a tool may have started waiting since
   }
 
   // ---- drawing ------------------------------------------------------------------
@@ -229,8 +257,14 @@
     ui.pick.classList.toggle("on", picking);
     ui.pick.title = picking ? "Pause to use the page (Esc)" : "Pick elements again";
     document.documentElement.classList.toggle("page-comments-on", picking);
-    ui.send.textContent = comments.length ? `Send ${comments.length}` : "Send";
+    // Send is there only when an agent can get the comments. Otherwise Copy prompt is the way.
+    const to = [...new Set(comments.map((c) => c.for || agent()))];
+    const who = to.length > 1 ? "several agents" : to.length ? to[0] : agent();
+    ui.send.hidden = !canSend();
+    ui.send.textContent = ["Send", comments.length || "", who && `to ${clip(who, 24)}`].filter(Boolean).join(" ") + (who ? "" : "…");
+    ui.send.title = who ? "Change who gets these in Settings" : "Asks who gets these, then remembers it for this site";
     ui.send.disabled = !comments.length || busy;
+    ui.copy.classList.toggle("main", !canSend() && comments.length > 0);
     ui.pins.replaceChildren(...comments.flatMap((c, i) => {
       if (c.page.key !== pageKey()) return [];
       const pin = document.createElement("button");
@@ -314,47 +348,103 @@
     if (lastKey !== pageKey()) { lastKey = pageKey(); render(); } else placePins();
   }, 700);
 
-  // The name is remembered for each site; the last ten are offered again.
-  chrome.storage.local.get(["nameBySite", "names"]).then(async ({ nameBySite = {}, names = [] }) => {
-    ui.name.value ||= nameBySite[location.origin] ?? "";
-    offer(names);
-    // A thread that opened this page has its name filled in already.
-    const h = await refresh();
-    if (h?.name) ui.name.value = h.name;
-    showBeta();
-    // A tool that opens a page starts waiting just after it.
-    setTimeout(refresh, 4000);
-  });
-  let beta = {}, folders = null, known = [] /* who Send can reach */;
+  // ---- who gets the comments -----------------------------------------------------
+  let folders = null /* no add-on, no folders */, beta = {}, known = [] /* who Send can reach */, waiting = [], removable = [];
+  let tied = "" /* the thread that opened this page */, chosen = "" /* the person's choice for this site */;
+  const reachable = (name) => known.some((n) => n.toLowerCase() === name.toLowerCase());
+  const agent = () => tied || (chosen && reachable(chosen) ? chosen : "");
+  const canSend = () => Boolean(tied || known.length);
   async function refresh() {
     const h = await chrome.runtime.sendMessage({ type: "hello" }).catch(() => null);
     if (!h) return;
     beta = h.beta ?? {};
     folders = h.folders ?? null;
-    known = [...new Set([...(h.waiting ?? []), ...h.names])];
+    waiting = h.waiting ?? [];
+    removable = h.saved ?? [];
+    known = [...new Set([...waiting, ...h.names])];
     if (h.version !== chrome.runtime.getManifest().version) say("Page Comments was updated. Press reload on its card in chrome://extensions, then refresh this page.", true);
-    const { names = [] } = await chrome.storage.local.get("names");
-    offer([...h.names, ...names]);
-    showBeta();
+    render();
     return h;
   }
-  const offer = (list) => ui.names.replaceChildren(...[...new Set(list)].map((n) => new Option(beta[n] ? `${beta[n]} (beta)` : "", n)));
-  function showBeta() {
-    const name = ui.name.value.trim().toLowerCase();
-    const tool = Object.entries(beta).find(([n]) => n.toLowerCase() === name)?.[1];
-    ui.beta.hidden = !tool;
-    ui.beta.textContent = tool ? `${tool} (beta)` : "";
+  async function pickAgent(name) {
+    tied = "";
+    chosen = name;
+    const { nameBySite = {} } = await chrome.storage.local.get("nameBySite");
+    await chrome.storage.local.set({ nameBySite: { ...nameBySite, [location.origin]: name } });
+    render();
   }
-  ui.name.oninput = () => { closeAsk(); showBeta(); };
-  ui.name.onfocus = refresh;
-  async function rememberName() {
-    const name = ui.name.value.trim();
-    const { nameBySite = {}, names = [] } = await chrome.storage.local.get(["nameBySite", "names"]);
-    const next = name ? [name, ...names.filter((n) => n !== name)].slice(0, 10) : names;
-    await chrome.storage.local.set({ nameBySite: { ...nameBySite, [location.origin]: name }, names: next });
+  chrome.storage.local.get("nameBySite").then(async ({ nameBySite = {} }) => {
+    chosen = nameBySite[location.origin] ?? "";
+    tied = (await refresh())?.name ?? "";
+    render();
+    // A tool that opens a page starts waiting just after it.
+    setTimeout(refresh, 4000);
+  });
+
+  // ---- settings --------------------------------------------------------------------
+  function closePanel() { ui.panel.hidden = true; ui.gear.setAttribute("aria-expanded", "false"); }
+  function wrong(text) { ui.wrong.textContent = text; ui.wrong.hidden = !text; }
+  function showForm(on) {
+    ui.form.hidden = !on;
+    ui.add.hidden = on || !folders;
+    wrong("");
+    if (on) { ui.form.reset(); ui.form.session.focus(); }
   }
-  ui.name.onchange = rememberName;
-  ui.name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) ui.name.blur(); };
+  function drawPanel() {
+    ui.about.textContent = !folders ? "This needs the local add-on, which isn't answering on this computer. Copy prompt works without it."
+      : canSend() ? "Choose who gets comments from this site." : "Optional. Copy prompt works with any agent, without setup.";
+    ui.leave.hidden = Boolean(folders) || !comments.length;
+    const names = tied && !reachable(tied) ? [tied, ...known] : known;
+    const row = (name, text, note) => {
+      const line = document.createElement("div"), label = document.createElement("label"), input = document.createElement("input"), n = document.createElement("span");
+      line.className = "agent"; n.className = "n"; n.textContent = n.title = text;
+      Object.assign(input, { type: "radio", name: "agent", checked: agent().toLowerCase() === name.toLowerCase(), onchange: () => pickAgent(name) });
+      label.append(input, n);
+      if (note) label.append(Object.assign(document.createElement("small"), { textContent: note }));
+      line.append(label);
+      if (removable.includes(name)) {
+        const b = Object.assign(document.createElement("button"), { textContent: "Remove", onclick: () => change({ name, session: null }) });
+        b.setAttribute("aria-label", `Remove ${name}`);
+        line.append(b);
+      }
+      return line;
+    };
+    ui.agents.replaceChildren(...(names.length ? [row("", "Ask when I press Send"),
+      ...names.map((n) => row(n, n, [beta[n] && `${beta[n]} (beta)`, waiting.includes(n) && "waiting now"].filter(Boolean).join(", ")))] : []));
+  }
+  async function change(target) {
+    const r = await chrome.runtime.sendMessage({ type: "target", ...target }).catch((e) => ({ ok: false, error: String(e) }));
+    if (r?.ok) {
+      await refresh();
+      if (target.session) await pickAgent(r.name);
+      showForm(false);
+      drawPanel();
+    } else wrong(r?.error || "That did not work. Reload the extension and try again.");
+  }
+  ui.gear.onclick = async () => {
+    if (!ui.panel.hidden) return closePanel();
+    closeAsk();
+    if (!ui.card.hidden) closeCard();
+    await refresh();
+    drawPanel();
+    showForm(false);
+    const b = ui.bar.getBoundingClientRect();
+    Object.assign(ui.panel.style, { right: Math.max(8, innerWidth - b.right) + "px", bottom: innerHeight - b.top + 8 + "px" });
+    ui.panel.hidden = false;
+    ui.gear.setAttribute("aria-expanded", "true");
+  };
+  ui.panel.onkeydown = (e) => { if (e.key === "Escape") { closePanel(); ui.gear.focus(); } };
+  ui.add.onclick = () => showForm(true);
+  ui.form.querySelector("[type=button]").onclick = () => showForm(false);
+  ui.form.oninput = () => wrong("");
+  ui.form.onsubmit = (e) => {
+    e.preventDefault();
+    const session = ui.form.session.value.match(/\b(session|cse)_[A-Za-z0-9]+/)?.[0], name = ui.form.elements.name.value.trim();
+    if (!session) return wrong("That link has no session in it. Open the session on claude.ai/code and copy its address.");
+    if (!name) return wrong("Give it a name, so you can tell it apart from others.");
+    change({ name, session });
+  };
+  ui.leave.onclick = async () => { closePanel(); pause(); const [text, bad] = await leaveOnPage(); say(text, bad); render(); };
 
   ui.pick.onclick = () => { if (picking) pause(); else { picking = true; say(HINT); render(); } };
   // Hands the comments over by paste: to any agent, with or without the add-on.
@@ -364,7 +454,7 @@
     if (comments.length) {
       busy = true; render();
       // Saving them first gives the agent the pictures too, if it can reach the files.
-      const r = await chrome.runtime.sendMessage({ type: "send", name: ui.name.value.trim(), wake: false }).catch(() => null);
+      const r = await chrome.runtime.sendMessage({ type: "send", name: agent(), wake: false }).catch(() => null);
       busy = false; render();
       unsaved = !r?.ok;
       last = unsaved ? { comments: await stored(), folders: [] } : (await chrome.storage.local.get("last")).last;
@@ -429,12 +519,13 @@ ${TRUST}
   $(".save").onclick = saveCard;
   ui.del.onclick = async () => { const id = editing.id; await save((await stored()).filter((c) => c.id !== id)); closeCard(); };
   ui.send.onclick = async () => {
-    const name = ui.name.value.trim();
+    closePanel();
     // Never guess who gets them: another project's agent could be listening.
-    if (!name && comments.some((c) => !c.for)) {
+    if (!agent() && comments.some((c) => !c.for)) {
       await refresh();
-      if (known.length) return askWho();
+      if (known.length && !agent()) return askWho();
     }
+    const name = agent();
     closeAsk();
     busy = true; say("Sending…"); render();
     const r = await chrome.runtime.sendMessage({ type: "send", name, wake: true }).catch((e) => ({ ok: false, error: String(e) }));
@@ -450,10 +541,8 @@ ${TRUST}
   function askWho() {
     say("");
     const button = (text, act) => Object.assign(document.createElement("button"), { className: "b", textContent: text, onclick: act });
-    ui.ask.replaceChildren("Who gets these?", ...known.slice(0, 4).map((n) => button(clip(n, 28), async () => {
-      ui.name.value = n;
-      showBeta();
-      await rememberName();
+    ui.ask.replaceChildren("Who gets these?", ...known.slice(0, 4).map((n) => button(clip(n, 28) + (beta[n] ? " (beta)" : ""), async () => {
+      await pickAgent(n);
       ui.send.click();
     })));
     ui.ask.hidden = false;
@@ -475,7 +564,7 @@ ${TRUST}
     const all = await stored();
     const here = all.filter((c) => new URL(c.page.url).origin === location.origin);
     if (!here.length) return ["These comments are for another site. Send them from a page there.", true];
-    const list = here.map(({ images, ...c }) => ({ ...c, for: c.for || ui.name.value.trim() }));
+    const list = here.map(({ images, ...c }) => ({ ...c, for: c.for || agent() }));
     await chrome.storage.local.set({ comments: all.filter((c) => !here.includes(c)), onPage: { origin: location.origin, at: Date.now(), list } });
     putOnPage(list);
     const left = all.length - here.length;

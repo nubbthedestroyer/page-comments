@@ -1,9 +1,9 @@
-// Drives the real extension and add-on in a throwaway Chromium and home folder (macOS).
+// Drives the real extension and add-on in a throwaway Chromium and home folder (macOS or Linux).
 // Unit tests can't see Chrome running an old background script; this can.
 //   npm i --no-save playwright-core
 //   CHROME="/path/to/Google Chrome for Testing" node tests/browser.js [folder for screenshots]
 const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path'),http=require('http'),cp=require('child_process');
-const SRC=require('path').dirname(__dirname), SHOTS=process.argv[2]||'', T=fs.mkdtempSync('/private/tmp/pc-e2e-');
+const SRC=require('path').dirname(__dirname), SHOTS=process.argv[2]||'', T=fs.mkdtempSync(fs.realpathSync(require('os').tmpdir())+'/pc-e2e-');
 const base=process.env.CHROME;
 const home=T+'/home', app=home+'/Documents/page-comments/app', root=home+'/Documents/page-comments', prof=T+'/prof';
 const ok=(n,c,x)=>{console.log((c?'PASS ':'FAIL ')+n+(c?'':'  -> '+x));if(!c)process.exitCode=1};
@@ -31,26 +31,33 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  const mf=app+'/extension/manifest.json';const m=JSON.parse(fs.readFileSync(mf));m.host_permissions=['<all_urls>'];fs.writeFileSync(mf,JSON.stringify(m));
  c=await launch(app+'/extension');w=await sw(c);await new Promise(r=>setTimeout(r,1000));
  ok('new folder keeps id and settings',await w.evaluate(async()=>chrome.runtime.id+(await chrome.storage.local.get('marker')).marker)==='clffbconolbenkgpaplcghfjajkcdgnnkept','');
- ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.7.0','old script');
+ ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.8.0','old script');
  const p=await c.newPage();await p.goto(url);
  const inject=()=>w.evaluate(async u=>{const [t]=(await chrome.tabs.query({})).filter(t=>t.url===u);await inject(t.id)},url);
  const comment=async(sel,text)=>{await p.mouse.move(5,5);const b=await p.locator(sel).boundingBox();await p.mouse.move(b.x+5,b.y+5);await p.mouse.down();await p.mouse.up();await p.locator('textarea').waitFor();await p.locator('textarea').fill(text);await p.keyboard.press('Enter');await p.waitForTimeout(300)};
  const msg=()=>p.locator('.msg').innerText();const settle=async()=>{for(let i=0;i<60;i++){await p.waitForTimeout(250);if(!/Sending/.test(await msg()))return}};
  // What the page would paste: catch it on the way to the clipboard.
- const copied=async()=>{await p.locator('.copy').click();await p.waitForTimeout(900);await p.evaluate(()=>{document.querySelector('#paste')?.remove();const t=document.createElement('textarea');t.id='paste';document.body.append(t)});if(await p.locator('.pick').innerText()==='Picking')await p.locator('.pick').click();await p.locator('#paste').focus();await p.keyboard.press('Meta+v');await p.waitForTimeout(200);const v=await p.inputValue('#paste');await p.evaluate(()=>document.querySelector('#paste').remove());return v};
+ const copied=async()=>{await p.locator('.copy').click();await p.waitForTimeout(900);await p.evaluate(()=>{document.querySelector('#paste')?.remove();const t=document.createElement('textarea');t.id='paste';document.body.append(t)});if(await p.locator('.pick').innerText()==='Picking')await p.locator('.pick').click();await p.locator('#paste').focus();await p.keyboard.press('ControlOrMeta+v');await p.waitForTimeout(200);const v=await p.inputValue('#paste');await p.evaluate(()=>document.querySelector('#paste').remove());return v};
  await inject();await p.waitForTimeout(600);
  // 2. nobody known: saved, says so, copy has the words
  await comment('#pay','make this green');
- await p.locator('.send').click();await settle();
- ok('nobody known: says no agent was told',/no agent was told/.test(await msg()),await msg());
- ok('nobody known: Copy prompt is highlighted',/\bon\b/.test(await p.locator('.copy').getAttribute('class')),'');
+ ok('nobody known: no Send, Copy prompt leads',await p.locator('.send').isHidden()&&/\bmain\b/.test(await p.locator('.copy').getAttribute('class')),'');
  if(SHOTS)await p.screenshot({path:SHOTS+'/1-fallback.png'});
  let t=await copied();
  ok('prompt has the comment, element and folder',/Comment: make this green/.test(t)&&/button#pay/.test(t)&&t.includes(root+'/inbox/'),t);
  ok('prompt leaves out the query string',!/secret/.test(t),t);
  fs.rmSync(home+'/told.txt',{force:true});
  // 3. two known names: asks once, then remembers
- for(const [n,s] of [['Shop chat','session_A'],['Other chat','session_B']])cp.execSync(`/usr/bin/python3 "${app}/host/setup.py" send-to "${n}" claude ${s}`,{env:{...process.env,HOME:home}});
+ for(const [n,s] of [['Other chat','session_B']])cp.execSync(`/usr/bin/python3 "${app}/host/setup.py" send-to "${n}" claude ${s}`,{env:{...process.env,HOME:home}});
+ // One from a terminal, one through the settings panel.
+ await p.locator('.gear').click();await p.locator('.agent').first().waitFor();if(SHOTS)await p.screenshot({path:SHOTS+'/settings-list.png'});
+ await p.locator('.add').click();await p.locator('[name=session]').fill('https://claude.ai/code/');await p.locator('[name=name]').fill('Shop chat');await p.keyboard.press('Enter');
+ ok('a link without a session is refused',/no session in it/.test(await p.locator('.panel .bad').innerText()),'');
+ await p.locator('[name=session]').fill('https://claude.ai/code/session_A?x=1');if(SHOTS)await p.screenshot({path:SHOTS+'/settings-form.png'});
+ await p.keyboard.press('Enter');await p.locator('.agent',{hasText:'Shop chat'}).waitFor();
+ ok('connected in settings and chosen',await p.locator('.agent',{hasText:'Shop chat'}).locator('input').isChecked()&&/to Shop chat/.test(await p.locator('.send').textContent()),await p.locator('.send').textContent());
+ if(SHOTS)await p.screenshot({path:SHOTS+'/settings-connected.png'});
+ await p.locator('.agent input').first().check();await p.keyboard.press('Escape');ok('Escape closes settings',await p.locator('.panel').isHidden(),'');
  await p.locator('.pick').click();await comment('#total','show tax');await p.locator('.send').click();await p.locator('.ask button').first().waitFor();
  ok('asks who, before sending anything',!fs.existsSync(home+'/told.txt'),'');
  if(SHOTS)await p.screenshot({path:SHOTS+'/2-ask.png'});
@@ -70,18 +77,20 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  ok('Copy without Send saves and copies',/Comment: bold/.test(t)&&/inbox\//.test(t),t);
  // 6. add-on missing
  host(false);await p.locator('.pick').click();await comment('#total','italic');t=await copied();
- ok('no add-on: copy still has the words, comment kept',/Comment: italic/.test(t)&&!/inbox\//.test(t)&&/Send 1/.test(await p.locator('.send').innerText()),t+await msg());
- await p.locator('.send').click();await settle();ok('no add-on: left on page, points at Copy',/press Copy prompt/.test(await msg()),await msg());
+ ok('no add-on: copy still has the words, comment kept',/Comment: italic/.test(t)&&!/inbox\//.test(t)&&await p.locator('.pin').count()===1,t+await msg());
+ await p.locator('.gear').click();await p.locator('.leave').waitFor();ok('no add-on: settings say so',/add-on/.test(await p.locator('.about').innerText())&&await p.locator('.add').isHidden(),'');
+ if(SHOTS)await p.screenshot({path:SHOTS+'/settings-no-addon.png'});
+ await p.locator('.leave').click();await p.waitForTimeout(400);ok('no add-on: left on page, points at Copy',/press Copy prompt/.test(await msg())&&await p.locator('script#page-comments').count()===1,await msg());
  host(true);
  const xp=await c.newPage();await xp.goto('chrome://extensions');
  await xp.evaluate(on=>chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:on}),true);
  // 7. a newer version on disk: reloads itself, once
- for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.7.0','1.7.1'))}
+ for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.8.0','1.8.1'))}
  await p.reload();await p.waitForTimeout(500);if(!await p.locator('.bar').count())await inject();
  await p.waitForTimeout(4000);
  const q=await c.newPage();await q.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
  const h=await q.evaluate(()=>chrome.runtime.sendMessage({type:'hello'}).catch(e=>({version:String(e)})));
- ok('reloads itself into the new version',h.version==='1.7.1',JSON.stringify(h));
+ ok('reloads itself into the new version',h.version==='1.8.1',JSON.stringify(h));
  ok('settings survive the reload',await q.evaluate(async()=>(await chrome.storage.local.get('marker')).marker)==='kept','');
  const p2=await c.newPage();await p2.goto(url+'&b=1');
  await c.close();srv.close();fs.rmSync(T,{recursive:true,force:true});

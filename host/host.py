@@ -132,6 +132,22 @@ def add_target(name, session):
     os.replace(path + ".new", path)
 
 
+def change_target(name, session):
+    """What the toolbar's settings can do: connect a Claude session, or remove an agent. Returns the name used."""
+    name = str(name or "").strip()[:60]
+    if not name:
+        raise ValueError("It needs a name.")
+    if session is not None:
+        if not isinstance(session, str) or not SESSION.fullmatch(session):
+            raise ValueError("That is not a Claude session.")
+        if any(k.lower() == name.lower() for k in targets()):
+            raise ValueError(f"There is already an agent called {name}. Remove it first, or use another name.")
+        if not shutil.which("claude"):
+            raise ValueError("Claude Code is not installed on this computer, and Send needs it to reach the session.")
+    add_target(name, session)
+    return name
+
+
 def now():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -454,10 +470,15 @@ def main():
             live = waiting()
             tools = {**{n: t for n, t in live if n}, **{n: t for n, t in tools.items() if n not in dict(live)}}
             # canWake is for extensions before 1.7.
-            reply({"version": version(), "names": list(tools), "waiting": [n for n, _ in live if n], "canWake": bool(tools or live), "beta": {n: beta(t) for n, t in tools.items() if beta(t)},
+            reply({"version": version(), "names": list(tools), "waiting": [n for n, _ in live if n], "saved": list(targets()), "canWake": bool(tools or live), "beta": {n: beta(t) for n, t in tools.items() if beta(t)},
                    "folders": {"comments": root_path(), "program": os.path.dirname(HERE)}})
         elif message.get("type") == "save":
             reply({"ok": True, "batches": save_all(message["comments"], message.get("wake", False))})
+        elif message.get("type") == "target":
+            try:
+                reply({"ok": True, "name": change_target(message.get("name"), message.get("session"))})
+            except ValueError as e:  # said to the person as it is
+                reply({"ok": False, "error": str(e)})
         else:
             raise ValueError("unknown request")
     except Exception as e:  # Chrome shows only what is sent back

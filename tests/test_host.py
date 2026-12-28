@@ -88,6 +88,17 @@ class Host(unittest.TestCase):
         self.assertIn(os.path.join(self.host, "comments_mcp.py"), text)
         self.assertTrue(text.startswith('model = "x"'))
 
+    def test_settings_connect_and_remove(self):
+        ask = lambda name, session: self.ask({"type": "target", "name": name, "session": session})
+        self.assertEqual(ask(" Shop ", "session_ABC"), {"ok": True, "name": "Shop"})
+        self.assertIn("already", ask("shop", "session_DEF")["error"])
+        self.assertFalse(ask("Other", "session_A; rm")["ok"])
+        self.assertFalse(ask("", "session_ABC")["ok"])
+        self.assertEqual(self.ask({"type": "names"})["saved"], ["Shop"])
+        self.assertTrue(self.send(comment("Shop"))[0]["woke"])
+        self.assertTrue(ask("Shop", None)["ok"])
+        self.assertEqual(self.ask({"type": "names"})["saved"], [])
+
     def test_unsent_stays_in_inbox(self):
         [b] = self.send(comment("Cart"), wake=False)
         self.assertRegex(b["folders"][0], r"^inbox/shop\.example\.com/cart/.*--cart$")

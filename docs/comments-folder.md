@@ -12,7 +12,7 @@ Inside each, comments are sorted by site and page. One Send makes one batch fold
 
     inbox/shop.example.com/cart/2027-01-15-093000-123--checkout-work/
 
-The part after `--` is the piece of work the person chose in the **To** box. No `--` means nobody
+The part after `--` is the piece of work the person chose to send to. No `--` means nobody
 was chosen: take it only if the person asks you to, or the site is clearly your work.
 Moving a batch keeps its site and page: `sent/shop.example.com/cart/...` is the same batch later on.
 
@@ -44,6 +44,6 @@ An agent that can write files here but has no add-on, such as a cloud session, c
 
     echo '{"url": "http://localhost:3000/cart", "name": "Checkout work", "session": "session_..."}' > _claude/open/cart.json
 
-`name` fills the To box, and `session` is the Claude Code cloud session that Send should reach. The file is renamed to
+`name` is who Send goes to on that page, and `session` is the Claude Code cloud session that Send should reach. The file is renamed to
 `.opened` within a second or two. Still `.json`: Chrome is closed or the extension is off. `.skipped`: it was
 older than two minutes or not a web address. `_claude/targets.json` remembers names and sessions.

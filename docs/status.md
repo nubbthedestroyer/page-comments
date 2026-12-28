@@ -1,6 +1,6 @@
 # Where things stand
 
-For whoever picks this up next. Last updated 2026-12-28, version 1.7.0.
+For whoever picks this up next. Last updated 2026-12-28, version 1.8.0.
 
 ## Proven
 
@@ -33,6 +33,9 @@ table in the README, INSTALL.md and `setup.py status`.
   newer one on disk. The test checks that the two versions match.
 - Comments without a name go to nobody. Before 1.7 they went to one default session, whatever the site, which could hand one
   project's comments to another.
+- `setup.py connect claude` lets Claude wait for and read comments. It does not make Send reach anyone by itself: that takes a
+  tool that is waiting right now, or a saved target. Until 1.8 the toolbar showed Send and "asks on Send" anyway, with
+  nobody to ask about. Now Send is hidden then, and Copy prompt leads.
 - `key` in the manifest keeps the local extension id fixed, which the add-on checks. The private half was not kept, so the
   store will give another id.
 - The page can read whatever is put into it. Treat everything but the Comment lines as untrusted.

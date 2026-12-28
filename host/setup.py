@@ -176,7 +176,7 @@ def main(args):
         if not host.good_target(target):
             sys.exit(f"That needs one of {', '.join(host.TOOLS)}, a folder that exists and, if you give one, a session id.")
         host.add_target(name, target)
-        print(f"Type \"{name}\" in the To box to send comments there.")
+        print(f"Choose \"{name}\" in the toolbar's settings, or when Send asks, to send comments there.")
     elif what == "stop-sending" and len(rest) == 1:
         host.add_target(rest[0], None)
         print(f"Send no longer starts anything for \"{rest[0]}\".")
