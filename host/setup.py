@@ -6,11 +6,13 @@
   setup.py status                      what is installed and connected
   setup.py connect claude codex ...    add it to these tools (or: all)
   setup.py disconnect claude codex ... take it out again
+  setup.py send-to NAME claude SESSION  make Send go to a Claude Code cloud session
   setup.py send-to NAME TOOL FOLDER [SESSION]
                                        make Send start TOOL (codex, opencode or
                                        antigravity) in FOLDER for comments named
                                        NAME, or resume SESSION there
   setup.py stop-sending NAME
+  setup.py moved OLD_PROGRAM_FOLDER     point connected tools at this copy instead
 """
 import json, os, re, shutil, subprocess, sys
 
@@ -116,6 +118,23 @@ def connected(tool):
     return os.path.exists(path) and "comments_mcp.py" in open(path).read()
 
 
+def moved(old):
+    """Points the tools that used the copy in the old folder at this one."""
+    before = os.path.join(old, "host/comments_mcp.py")
+    done = []
+    if installed("claude") and before in run("claude", "mcp", "get", "page-comments")[1]:
+        ok, said = claude(True)
+        done.append("claude" if ok else f"claude (failed: {said})")
+    for tool, path in {"codex": CODEX, "opencode": opencode_file(), "antigravity": ANTIGRAVITY}.items():
+        text = open(path).read() if os.path.exists(path) else ""
+        if before in text:
+            shutil.copy2(path, path + ".before-page-comments")
+            with open(path, "w") as f:
+                f.write(text.replace(before, SERVER))
+            done.append(tool)
+    return done
+
+
 def main(args):
     if not args or args[0] in ("-h", "--help", "help"):
         return print(__doc__)
@@ -144,13 +163,20 @@ def main(args):
             ok, said = TOOLS[tool](what == "connect")
             print(f"{tool}: {what + 'ed' if ok else 'failed: ' + said}")
         print("Restart the tool, or start a new session in it, to pick this up.")
+    elif what == "moved" and len(rest) == 1:
+        print(f"Now using this copy: {', '.join(moved(rest[0])) or 'no tool was connected to the old one'}.")
+    elif what == "send-to" and len(rest) == 3 and rest[1] == "claude":
+        if not host.good_target(rest[2]):
+            sys.exit("That needs a cloud session id, such as session_01AbC.")
+        host.add_target(rest[0], rest[2])
+        print(f"Send now reaches that session for \"{rest[0]}\".")
     elif what == "send-to" and len(rest) in (3, 4):
         name, tool, folder = rest[0], rest[1], os.path.abspath(os.path.expanduser(rest[2]))
         target = {"tool": tool, "folder": folder, **({"session": rest[3]} if len(rest) == 4 else {})}
         if not host.good_target(target):
             sys.exit(f"That needs one of {', '.join(host.TOOLS)}, a folder that exists and, if you give one, a session id.")
         host.add_target(name, target)
-        print(f"Type \"{name}\" in the For box to send comments there.")
+        print(f"Choose \"{name}\" in the toolbar's settings, or when Send asks, to send comments there.")
     elif what == "stop-sending" and len(rest) == 1:
         host.add_target(rest[0], None)
         print(f"Send no longer starts anything for \"{rest[0]}\".")

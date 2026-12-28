@@ -1,6 +1,11 @@
 // Injects the picker, takes the pictures, and hands finished comments to the
 // small program on this computer that saves them where coding agents read them.
 const HOST = "com.desktopninjas.page_comments";
+// Chrome can keep running an old copy of this file after an update, even through
+// a restart, while the manifest and the page scripts are new. So this file says
+// for itself which version it is. Keep it the same as in manifest.json. It was
+// background.js before 1.7; the new name is what made Chrome drop that copy.
+const VERSION = "1.9.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });
@@ -11,6 +16,7 @@ async function openTabs(change) {
   const { open = [] } = await chrome.storage.session.get("open");
   const next = change ? change(new Set(open)) : new Set(open);
   if (change) await chrome.storage.session.set({ open: [...next] });
+  if (change && ready && !next.size) setTimeout(() => load(ready), 0);
   return next;
 }
 
@@ -70,7 +76,55 @@ async function capture(tab, rect, viewport) {
 async function hello(tab) {
   const { tabNames = {} } = await chrome.storage.session.get("tabNames");
   const known = await chrome.runtime.sendNativeMessage(HOST, { type: "names" }).catch(() => null);
-  return { name: tabNames[tab.id], names: known?.names ?? [], beta: known?.beta ?? {}, folders: known?.folders, canWake: Boolean(known?.canWake) };
+  // The answer goes out first, because a reload cuts it off.
+  setTimeout(() => renew(known?.version, known?.build), 500);
+  return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], saved: known?.saved ?? [], beta: known?.beta ?? {}, folders: known?.folders };
+}
+
+// Loads what install.sh put on disk, once for each build, so that an extension
+// loaded from some other folder doesn't reload for ever.
+async function renew(onDisk, build) {
+  if (!onDisk || fromStore()) return;
+  const found = build ? `${onDisk} ${build}` : onDisk;
+  const { renewed } = await chrome.storage.local.get("renewed");
+  if (renewed === found || (!build && onDisk === VERSION)) return;
+  if (!renewed && onDisk === VERSION) return chrome.storage.local.set({ renewed: found }); // just installed
+  await load(found);
+}
+const fromStore = () => Boolean(chrome.runtime.getManifest().update_url);
+
+// Reloads into the new version. That cuts off open toolbars, so it waits until
+// the last one is closed.
+let ready = null;
+async function load(found) {
+  ready = found;
+  const open = await openTabs();
+  if (open.size) {
+    for (const tabId of open) {
+      await badge(tabId, "new");
+      await chrome.action.setTitle({ tabId, title: "A new version is ready. Close the comment toolbar to load it." }).catch(() => {});
+    }
+    return;
+  }
+  await chrome.storage.local.set({ renewed: found });
+  chrome.runtime.reload();
+}
+// Chrome installs a store update only when the extension is idle, and the open
+// connection to the add-on means it never is.
+chrome.runtime.onUpdateAvailable.addListener((u) => load(u.version));
+
+// The button in the settings. The store updates installs that came from it, and
+// update.py the ones on a developer's computer.
+async function update() {
+  const later = (version) => ({ ok: true, text: `Version ${version} is ready. Close every comment toolbar to load it.` });
+  if (fromStore()) {
+    const r = await chrome.runtime.requestUpdateCheck();
+    if (r.status === "update_available") return later(r.version);
+    return { ok: true, text: r.status === "throttled" ? "Chrome checked a moment ago. Try again later." : "You have the newest version." };
+  }
+  const r = await chrome.runtime.sendNativeMessage(HOST, { type: "update" });
+  if (!r.ok) return r;
+  return r.changed ? later(r.version) : { ok: true, text: "You have the newest version." };
 }
 
 // A thread on this computer can ask for a page to be opened with the toolbar on.
@@ -96,7 +150,10 @@ function listen() {
   if (port) return;
   port = chrome.runtime.connectNative(HOST);
   const started = Date.now();
-  port.onMessage.addListener((m) => { if (m.type === "open") openPage(m); });
+  port.onMessage.addListener((m) => {
+    if (m.type === "open") openPage(m);
+    if (m.type === "version") renew(m.version, m.build);
+  });
   port.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
     port = null;
@@ -127,6 +184,9 @@ async function send(name, wake) {
   const sent = new Set(comments.map((c) => c.id));
   const now = (await chrome.storage.local.get("comments")).comments ?? [];
   await chrome.storage.local.set({ comments: now.filter((c) => !sent.has(c.id)) });
+  // Kept without its pictures, so that Copy prompt can still hand it over.
+  const last = { comments: comments.map(({ images, ...c }) => c), folders: reply.batches.flatMap((b) => b.folders) };
+  await chrome.storage.local.set({ last });
   return { ok: true, count: comments.length, batches: reply.batches };
 }
 
@@ -135,6 +195,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     capture: () => capture(sender.tab, msg.rect, msg.viewport),
     send: () => send(msg.name, msg.wake),
     hello: () => hello(sender.tab),
+    // From the settings panel: connects a Claude session, or removes an agent.
+    target: () => chrome.runtime.sendNativeMessage(HOST, { type: "target", name: msg.name, session: msg.session }),
+    update,
     // From setup.html, in the tab that becomes the page.
     tie: () => tie(sender.tab.id, msg.name).then(() => ({})),
     closed: () => openTabs((s) => (s.delete(sender.tab.id), s)).then(() => ({})),

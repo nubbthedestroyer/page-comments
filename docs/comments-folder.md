@@ -12,7 +12,8 @@ Inside each, comments are sorted by site and page. One Send makes one batch fold
 
     inbox/shop.example.com/cart/2027-01-15-093000-123--checkout-work/
 
-The part after `--` is the piece of work the person typed in the **For** box. No `--` means anyone may take it.
+The part after `--` is the piece of work the person chose to send to. No `--` means nobody
+was chosen: take it only if the person asks you to, or the site is clearly your work.
 Moving a batch keeps its site and page: `sent/shop.example.com/cart/...` is the same batch later on.
 
 ## In a batch
@@ -31,7 +32,7 @@ the started tool was still running or had ended without an error after six secon
 ## Commands
 
     find inbox -name comments.md                            # what is new
-    /usr/bin/python3 ~/page-comments/host/setup.py list     # the same with dates and errors
+    /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py list     # the same with dates and errors
 
 Moving a folder by hand is fine. Its place counts, even if `status.json` then lags behind.
 Tools with the Page Comments add-on don't need any of this: `read_page_comments` returns the new ones and
@@ -43,6 +44,6 @@ An agent that can write files here but has no add-on, such as a cloud session, c
 
     echo '{"url": "http://localhost:3000/cart", "name": "Checkout work", "session": "session_..."}' > _claude/open/cart.json
 
-`name` fills the For box, and `session` is the Claude Code cloud session that Send should wake. The file is renamed to
+`name` is who Send goes to on that page, and `session` is the Claude Code cloud session that Send should reach. The file is renamed to
 `.opened` within a second or two. Still `.json`: Chrome is closed or the extension is off. `.skipped`: it was
 older than two minutes or not a web address. `_claude/targets.json` remembers names and sessions.

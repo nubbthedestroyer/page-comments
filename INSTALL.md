@@ -12,19 +12,42 @@ In a terminal, in the folder this file came in:
 
     bash install.sh
 
-This puts everything in `~/page-comments` and saves comments in `~/Documents/page-comments`. To save them
-somewhere else, give the folder: `bash install.sh ~/some/folder`. The README in that folder explains which
+This puts everything in one folder, `~/Documents/page-comments`: your comments, and the program in `app/`. To save
+the comments somewhere else, give the folder: `bash install.sh ~/some/folder`. The README in that folder explains which
 comments are new, sent and finished.
 
 ## 2. Load the extension
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Press **Load unpacked** and choose `~/page-comments/extension`.
-3. After an update, press the reload arrow on its card and refresh your open pages.
+2. Press **Load unpacked** and choose `~/Documents/page-comments/app/extension`.
+3. After an update, refresh your open pages. The extension reloads itself; if the toolbar says it needs a reload, press
+   the arrow on its card. Restarting Chrome is not enough.
+
+**Updates.** To have new versions install themselves, run this once:
+
+    /usr/bin/python3 ~/Documents/page-comments/app/host/update.py auto
+
+While Chrome is open, your Mac then looks at the `main` branch on GitHub every minute, installs what is new, and the
+extension reloads itself. If a comment toolbar is open, the icon says **new** and the reload waits until you close it.
+This runs whatever is on that branch, so turn it on only if you trust everyone who can change it. It uses the sign-in
+that `git` already has on your Mac.
+
+**Check for updates** in the toolbar's settings does it once, right away. For an install from the Chrome Web Store, that
+button asks Chrome instead, and this script isn't needed for the extension.
+
+| Command | What it does |
+| --- | --- |
+| `update.py` | Installs the newest version now |
+| `update.py follow some-branch` | Tries a branch before it is merged, and goes back to `main` when that branch is deleted |
+| `update.py status` | Says what is installed, and why an update failed |
+| `update.py manual` | Turns automatic updates off |
+
+**Coming from a version before 1.7**, which lived in `~/page-comments`: load the new folder without removing the old card.
+It replaces the old one and keeps your unsent comments.
 
 ## 3. Connect your coding tool
 
-    /usr/bin/python3 ~/page-comments/host/setup.py connect claude
+    /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py connect claude
 
 Claude Code is tested in real use. **Codex, OpenCode and Antigravity are in beta**: the toolbar marks them, too.
 
@@ -48,9 +71,9 @@ extension may work on all sites; if you say no, click its icon on the page inste
 
 ## Optional: start a tool from Send, with nothing waiting
 
-    /usr/bin/python3 ~/page-comments/host/setup.py send-to "Shop in Codex" codex ~/code/shop
+    /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py send-to "Shop in Codex" codex ~/code/shop
 
-Pick that name in the toolbar's **For** box, and Send starts a new session in that folder. Add a session id at
+Pick that name in the toolbar's settings, or when Send asks who gets the comments, and Send starts a new session in that folder. Add a session id at
 the end to continue that session instead:
 
 | Tool | Command it runs | Where to find a session id |
@@ -58,6 +81,11 @@ the end to continue that session instead:
 | Codex (beta) | `codex exec`, `codex exec resume <id>` | `/status` in Codex |
 | OpenCode (beta) | `opencode run`, `--session <id>` | `opencode session list` |
 | Antigravity (beta) | `agy --print`, `--conversation <id>` (the separate Antigravity CLI, signed in once) | `/resume` in `agy` |
+
+For a Claude Code cloud session, open **Settings** in the toolbar, press **Connect a Claude session** and paste its link.
+In a terminal, or for a Claude Projects chat, give the session id instead of a folder:
+
+    /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py send-to "Shop chat" claude session_...
 
 These runs happen in the background. Their output is in `~/Documents/page-comments/_claude/runs`, and a window
 where the same session is already open may not show the new messages until you reopen it. No safety limits are
@@ -69,13 +97,13 @@ If `setup.py connect` can't edit a file, add the entry yourself. Replace `/Users
 
 **Claude Code**
 
-    claude mcp add --scope user page-comments -- /usr/bin/python3 /Users/you/page-comments/host/comments_mcp.py
+    claude mcp add --scope user page-comments -- /usr/bin/python3 /Users/you/Documents/page-comments/app/host/comments_mcp.py
 
 **Codex** (beta), in `~/.codex/config.toml`
 
     [mcp_servers.page-comments]
     command = "/usr/bin/python3"
-    args = ["/Users/you/page-comments/host/comments_mcp.py"]
+    args = ["/Users/you/Documents/page-comments/app/host/comments_mcp.py"]
     tool_timeout_sec = 1600
 
     [mcp_servers.page-comments.env]
@@ -84,7 +112,7 @@ If `setup.py connect` can't edit a file, add the entry yourself. Replace `/Users
 **OpenCode 1** (beta), in `~/.config/opencode/opencode.json`
 
     {"mcp": {"page-comments": {"type": "local", "enabled": true, "timeout": 1600000,
-      "command": ["/usr/bin/python3", "/Users/you/page-comments/host/comments_mcp.py"],
+      "command": ["/usr/bin/python3", "/Users/you/Documents/page-comments/app/host/comments_mcp.py"],
       "environment": {"PAGE_COMMENTS_WAIT": "1500"}}}}
 
 **OpenCode 2** has the same entry without `enabled` and `timeout`, under `"mcp": {"servers": {...}}`.
@@ -92,7 +120,7 @@ If `setup.py connect` can't edit a file, add the entry yourself. Replace `/Users
 **Antigravity** (beta), in `~/.gemini/config/mcp_config.json`
 
     {"mcpServers": {"page-comments": {"command": "/usr/bin/python3",
-      "args": ["/Users/you/page-comments/host/comments_mcp.py"],
+      "args": ["/Users/you/Documents/page-comments/app/host/comments_mcp.py"],
       "env": {"PAGE_COMMENTS_WAIT": "1500"}, "timeoutSeconds": 1600}}}
 
 ## For a coding tool asked to install this

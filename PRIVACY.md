@@ -15,6 +15,9 @@ page's own scripts can also read them. The files stay until you delete them.
 agent reads is then handled under that company's terms. Nothing is sold, or used for anything other than passing on
 your comments.
 
+**Updates.** If you turn on automatic updates, `git` on your computer asks GitHub for new versions every minute while
+Chrome is open. Nothing about your comments or pages is part of that. It is off until you turn it on.
+
 **What it can reach.** The page where you click its icon, while that tab stays on the same site. If you choose
 "Allow", it can also start on pages that your agent opens for you. It does not read passwords, cookies or
 your browsing history.
