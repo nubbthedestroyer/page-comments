@@ -20,6 +20,8 @@ it to Claude or another coding agent.
 >
 > Works with Claude Code and Claude Projects. Codex, OpenCode and Antigravity are in beta.
 >
+> You can also have Send post your comments to a Slack channel or start an automation.
+>
 > Sending straight to an agent needs a small free add-on on your Mac. No account, no server, no tracking.
 >
 > An independent project, not made or endorsed by Anthropic, OpenAI or Google.
@@ -35,7 +37,7 @@ it to Claude or another coding agent.
 | `storage` | Keep comments until they are sent. |
 | `unlimitedStorage` | The pictures in unsent comments can pass the normal limit. |
 | `nativeMessaging` | Hand comments to the local add-on, which saves them and passes them to the agent. |
-| `<all_urls>`, optional | Asked for only when an agent first opens a page for the person, so the toolbar can start there without a click. |
+| `<all_urls>`, optional | Asked for only when an agent first opens a page for the person, so the toolbar can start there without a click. When the person adds a web address to post comments to, only that one site is asked for. |
 
 **Remote code:** none. **Data types to tick:** website content; personal communications no; web history no (only the
 address of a page the person comments on, which falls under website content and should be described as such).
