@@ -1,0 +1,72 @@
+# Page Comments for AI Coding Agents
+
+Point at anything on a page in your own Chrome, write a comment, and send it straight to Claude or another
+coding agent.
+
+## Why it exists
+
+Coding agents that check web pages often use a browser of their own. That gets in the way in two places:
+
+- **Sign-ins.** Claude's built-in browser can't use the logins and saved passwords in your Chrome, so any page behind a
+  sign-in is hard to show it.
+- **Opening a window.** Claude Projects sometimes has trouble opening a browser window for you to comment in.
+
+Page Comments turns it around. You stay in the Chrome you already use, signed in as you are. You click an element or
+drag over an area, say what should change, and press **Send**. The agent gets your words, a picture, and enough
+detail to find the element in the code. It never sees your passwords, and needs no access to your browser.
+
+## What you can do
+
+- Click the extension's icon (or press Option+Shift+C) on any page, and comment on elements or areas.
+- Let an agent open a page for you with the toolbar on, and wait for your comments.
+- Send to several pieces of work at once, by typing a name in the **For** box.
+- Wake a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
+
+| Tool | Status |
+| --- | --- |
+| Claude Code, and Claude Projects threads | Tested in real use |
+| Codex | Beta |
+| OpenCode | Beta |
+| Antigravity | Beta |
+
+Beta means the support is built and tested against stand-ins, but not proven in real use yet. The toolbar marks those
+tools as beta too.
+
+**[INSTALL.md](INSTALL.md) has the steps.** It works on a Mac with Google Chrome.
+
+## How it works
+
+| Part | What it is |
+| --- | --- |
+| `extension/` | The Chrome extension: the toolbar, the pictures and the element details. |
+| `host/host.py` | The local add-on. Chrome starts it on Send. It saves comments on your computer and passes them on. |
+| `host/comments_mcp.py` | A local MCP server, so coding tools can open a page, wait for comments and read them. |
+| `host/setup.py` | Connects the tools, chooses where Send goes, and lists what is new. |
+| `docs/comments-folder.md` | How the comments folder works. It is also put in that folder as its README. |
+| `store/` | What a Chrome Web Store listing needs. |
+| `docs/status.md` | What is proven, what is not, and what comes next. Start here to continue development. |
+
+Comments are saved in `~/Documents/page-comments`, sorted so that anyone can tell what is new:
+
+- `inbox/`: no agent has been given these yet, or the delivery failed
+- `sent/`: an agent has them
+- `archive/`: finished
+
+Without the local add-on, Send leaves the comments in the page itself (as JSON in `script#page-comments`, with no
+pictures), where an agent that can read the page, such as Claude in Chrome, finds them.
+
+## Privacy
+
+Everything stays on your computer until you press Send to an agent. There is no server and no tracking. Pictures
+show the page as you see it, private data included, and they go to the agent you send them to. See
+[PRIVACY.md](PRIVACY.md).
+
+## Working on it
+
+    python3 tests/test_host.py     # the add-on, about 10 seconds
+    store/build.sh                 # the zip to upload to the Chrome Web Store
+
+After a change, run `bash install.sh` again and press reload on the extension's card in `chrome://extensions`.
+
+Page Comments is an independent project. It is not made, endorsed or sponsored by Anthropic, OpenAI, Google or the
+makers of OpenCode. Their product names belong to them.

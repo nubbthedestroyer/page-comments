@@ -1,0 +1,24 @@
+# Privacy policy
+
+Page Comments has no server, account, analytics or advertising. Its developer receives none of your data.
+
+**What it records.** Only when you save a comment: your words, the address and title of the page, a picture of the
+visible part of the page and one of the element, and details of the element (its text, HTML, attributes, styles and
+position), plus your browser's version, language, time zone and window size. What you typed into form fields is
+left out of the HTML, but a picture shows whatever is on the screen.
+
+**Where it is kept.** In the extension's own storage until you press Send, then as files in a folder on your computer.
+If the local add-on is not installed, Send puts that page's comments in the page itself, without pictures, where the
+page's own scripts can also read them. The files stay until you delete them.
+
+**Who gets it.** Only the coding agent you send to, through that tool's own program and your own sign-in there. What the
+agent reads is then handled under that company's terms. Nothing is sold, or used for anything other than passing on
+your comments.
+
+**What it can reach.** The page where you click its icon, while that tab stays on the same site. If you choose
+"Allow", it can also start on pages that your agent opens for you. It does not read passwords, cookies or
+your browsing history.
+
+Page Comments' use of information received from Chrome APIs follows the
+[Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use),
+including the Limited Use requirements.

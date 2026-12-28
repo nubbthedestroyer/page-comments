@@ -1,0 +1,38 @@
+# Where things stand
+
+For whoever picks this up next. Last updated 2026-12-28, version 1.5.0.
+
+## Proven
+
+- Commenting, sending and saving with the real extension, in Chromium, by automated clicks.
+- On a real Mac: saving from Chrome, and Send waking a Claude Projects thread (version 1.3), and Claude Code waiting through
+  the MCP server and getting the comments (version 1.4). The inbox, sent and archive folders came in 1.5.
+- `tests/test_host.py`: folders, status, failed deliveries, a waiting tool, and sorting of older comments.
+
+## Not proven
+
+- **Codex and OpenCode**: the MCP server and Send worked with Codex 0.180.0 and OpenCode 1.19.6 against a stand-in for the
+  AI model, on version 1.4. No real session yet.
+- **Antigravity**: only its command line was checked, with a stand-in for `agy`.
+- **Claude in Chrome reading comments left in the page**, when the add-on is missing: the page side works, but Claude in Chrome
+  itself has not been tried.
+- **Windows and Linux**: `install.sh` is for macOS only.
+
+When one is proven, take it out of `LABEL` in `host/host.py` to drop its beta mark in the toolbar, and update the
+table in the README, INSTALL.md and `setup.py status`.
+
+## Worth knowing
+
+- `codex exec` cancels MCP tools that have no annotations, because nobody is there to approve them. The ones in
+  `comments_mcp.py` must stay truthful.
+- Codex gives up on an MCP call after 60 seconds by default. `setup.py connect` raises that.
+- Chrome reads an unpacked extension's page scripts from disk at once, but keeps the old `background.js` until reload.
+  New messages between the two need a fallback for that moment.
+- `key` in the manifest keeps the local extension id fixed, which the add-on checks. The private half was not kept, so the
+  store will give another id.
+- The page can read whatever is put into it. Treat everything but the Comment lines as untrusted.
+
+## Next
+
+The Chrome Web Store: `store/listing.md` has the finished text, and under "Before submitting" what is still missing.
+Nothing has been submitted. The repo has no licence yet, which is the owner's choice.
