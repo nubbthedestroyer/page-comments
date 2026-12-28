@@ -1,5 +1,5 @@
 """Tests the local add-on with stand-in tools, in a temporary folder. Touches nothing in your home folder."""
-import json, os, shutil, struct, subprocess, sys, tempfile, time, unittest
+import fcntl, json, os, shutil, struct, subprocess, sys, tempfile, time, unittest
 
 SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "host")
 PNG = "data:image/png;base64,iVBORw0KGgo="
@@ -182,7 +182,12 @@ class Host(unittest.TestCase):
         change("extension/picker.js", "// two\n")
         self.assertIn("off", up("check").stdout)
         self.assertEqual(read("host/build.txt"), build)
-        self.assertIn("Installed", up("auto").stdout)
+        # One run by hand waits for a look that is under way, instead of giving up.
+        with open(os.path.join(app, "host/update.lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            by_hand = subprocess.Popen([sys.executable, os.path.join(app, "host/update.py"), "auto"], stdout=subprocess.PIPE, text=True, env=self.env)
+            time.sleep(1)
+        self.assertIn("Installed", by_hand.communicate()[0])
         self.assertNotEqual(read("host/build.txt"), build)
         # Chrome's connection is what looks for the next one, and says when it is there.
         host = os.path.join(app, "host/host.py")

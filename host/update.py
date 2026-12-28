@@ -12,7 +12,7 @@ It keeps its own copy of the repository in source/, next to this folder, and
 never touches another one. host.py runs "check" while Chrome is open. It does
 nothing until somebody has run "auto".
 """
-import fcntl, json, os, subprocess, sys
+import contextlib, fcntl, json, os, subprocess, sys
 
 import host
 
@@ -66,39 +66,42 @@ def install(commit):
     return version
 
 
-def update(by_itself=False):
-    """Returns what happened, in words. By itself, it tries a commit that failed only once."""
+@contextlib.contextmanager
+def alone(wait=True):
+    """One at a time: two Chrome profiles can both look, while somebody runs this by hand."""
     with open(os.path.join(host.HERE, "update.lock"), "w") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # two Chrome profiles can both ask
-        except OSError:
-            return "Another update is running."
-        s = state()
-        if by_itself and not s["auto"]:
-            return "Automatic updates are off."
-        try:
-            commit = newest(s["branch"])
-            if not commit and s["branch"] != "main":  # merged and deleted
-                keep(branch="main")
-                s, commit = state(), newest("main")
-            if not commit:
-                raise RuntimeError("It has no main branch.")
-        except Exception as e:  # offline, or no sign-in: the next check tries again
-            keep(error=f"Could not reach the repository: {e}")
-            raise
-        if by_itself and commit == s.get("commit"):
-            if s.get("error"):
-                keep(error=None)
-            return "Already the newest version."
-        if by_itself and commit == s.get("failed"):
-            return "This version failed to install before."
-        try:
-            version = install(commit)
-        except Exception as e:
-            keep(failed=commit, error=f"Could not install {commit[:7]}: {e}")
-            raise
-        keep(commit=commit, version=version, at=host.now(), failed=None, error=None)
-        return f"Installed {version} ({commit[:7]} from {s['branch']})."
+        fcntl.flock(lock, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        yield
+
+
+def update(by_itself=False):
+    """Returns what happened, in words. By itself, it tries a commit that failed only once. Call it inside alone()."""
+    s = state()
+    if by_itself and not s["auto"]:
+        return "Automatic updates are off."
+    try:
+        commit = newest(s["branch"])
+        if not commit and s["branch"] != "main":  # merged and deleted
+            keep(branch="main")
+            s, commit = state(), newest("main")
+        if not commit:
+            raise RuntimeError("It has no main branch.")
+    except Exception as e:  # offline, or no sign-in: the next check tries again
+        keep(error=f"Could not reach the repository: {e}")
+        raise
+    if by_itself and commit == s.get("commit"):
+        if s.get("error"):
+            keep(error=None)
+        return "Already the newest version."
+    if by_itself and commit == s.get("failed"):
+        return "This version failed to install before."
+    try:
+        version = install(commit)
+    except Exception as e:
+        keep(failed=commit, error=f"Could not install {commit[:7]}: {e}")
+        raise
+    keep(commit=commit, version=version, at=host.now(), failed=None, error=None)
+    return f"Installed {version} ({commit[:7]} from {s['branch']})."
 
 
 def start_check():
@@ -116,19 +119,24 @@ def main(args):
         if s.get("error"):
             print(s["error"])
         return
-    if what == "manual" and len(args) == 1:
-        keep(auto=False)
-        return print("New versions are installed only when you run this.")
-    if what == "follow" and len(args) == 2:
-        if not newest(args[1]):
-            sys.exit(f"There is no branch called {args[1]}.")
-        keep(branch=args[1])
-    elif what not in ("now", "auto", "check") or len(args) > 1:
+    if what == "check" and len(args) == 1:
+        with contextlib.suppress(BlockingIOError), alone(wait=False):
+            print(update(by_itself=True))
+        return
+    if what not in ("now", "auto", "manual", "follow") or len(args) != (2 if what == "follow" else min(len(args), 1)):
         sys.exit(__doc__)
-    print(update(by_itself=what == "check"))
-    if what == "auto":
-        keep(auto=True)
-        print(f"From now on, new versions on {state()['branch']} install themselves while Chrome is open.")
+    with alone():
+        if what == "manual":
+            keep(auto=False)
+            return print("New versions are installed only when you run this.")
+        if what == "follow":
+            if not newest(args[1]):
+                sys.exit(f"There is no branch called {args[1]}.")
+            keep(branch=args[1])
+        print(update())
+        if what == "auto":
+            keep(auto=True)
+            print(f"From now on, new versions on {state()['branch']} install themselves while Chrome is open.")
 
 
 if __name__ == "__main__":
