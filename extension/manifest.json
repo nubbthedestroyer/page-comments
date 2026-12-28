@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Page Comments for AI Coding Agents",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Point at anything on a page in your own signed-in Chrome, write a comment, and send it to Claude or another coding agent.",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5bbGHwc4+b3jCqPRU5tAU3FLIAh9i0/n8pm7z/Z5LBP58cbf47Wa/310eislEMLybQ/VtJvBf2PkQ54/03uzOMFezfwmzS+9RoePkUidYrhorJyDZDXv0QaotoN/OqxG5Fijhct2FUKGTGGcU3RHrRPKfewLcFYBzGz8BUc1ASVJMfHZxBA6DUVS1Bq8Wr7smOMW8GgtITVkjwxhNU4y768F/BiHE8ryt49Z1RUa0rHGwFZdvU/bUct8qNL0YBXVvvwiyxIJV++CmLJkMAwqs0n2LkNPBv323ySE9/ITmF4ubY7rjXa5isvE32SEDHllmxyuHtv0XxuGwsnyBsaerwIDAQAB",

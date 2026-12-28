@@ -439,7 +439,8 @@ def main():
             tools = {n: t["tool"] if isinstance(t, dict) else "claude" for n, t in targets().items()}
             live = waiting()
             tools = {**{n: t for n, t in live if n}, **{n: t for n, t in tools.items() if n not in dict(live)}}
-            reply({"names": list(tools), "canWake": bool(tools or live), "beta": {n: beta(t) for n, t in tools.items() if beta(t)}})
+            reply({"names": list(tools), "canWake": bool(tools or live), "beta": {n: beta(t) for n, t in tools.items() if beta(t)},
+                   "folders": {"comments": root_path(), "program": os.path.dirname(HERE)}})
         elif message.get("type") == "save":
             reply({"ok": True, "batches": save_all(message["comments"], message.get("wake", False))})
         else:

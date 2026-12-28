@@ -20,6 +20,7 @@ detail to find the element in the code. It never sees your passwords, and needs 
 - Click the extension's icon (or press Option+Shift+C) on any page, and comment on elements or areas.
 - Let an agent open a page for you with the toolbar on, and wait for your comments.
 - Send to several pieces of work at once, by typing a name in the **For** box.
+- Press **Copy prompt** and paste it to any agent. It says what Page Comments is, where your comments are and how to read them.
 - Wake a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
 
 | Tool | Status |

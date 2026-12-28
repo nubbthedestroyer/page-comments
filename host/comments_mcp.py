@@ -189,7 +189,7 @@ def main():
         if method == "initialize":
             client = (params.get("clientInfo") or {}).get("name", "").lower()
             out({"id": id, "result": {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
-                                      "serverInfo": {"name": "page-comments", "version": "1.5.0"}, "instructions": INSTRUCTIONS}})
+                                      "serverInfo": {"name": "page-comments", "version": "1.6.0"}, "instructions": INSTRUCTIONS}})
         elif method == "tools/list":
             out({"id": id, "result": {"tools": TOOLS}})
         elif method == "tools/call":

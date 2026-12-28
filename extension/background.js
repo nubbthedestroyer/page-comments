@@ -70,7 +70,7 @@ async function capture(tab, rect, viewport) {
 async function hello(tab) {
   const { tabNames = {} } = await chrome.storage.session.get("tabNames");
   const known = await chrome.runtime.sendNativeMessage(HOST, { type: "names" }).catch(() => null);
-  return { name: tabNames[tab.id], names: known?.names ?? [], beta: known?.beta ?? {}, canWake: Boolean(known?.canWake) };
+  return { name: tabNames[tab.id], names: known?.names ?? [], beta: known?.beta ?? {}, folders: known?.folders, canWake: Boolean(known?.canWake) };
 }
 
 // A thread on this computer can ask for a page to be opened with the toolbar on.

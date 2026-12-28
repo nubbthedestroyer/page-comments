@@ -34,7 +34,7 @@ Then start a new session in the tool. `setup.py status` shows what is connected,
 changed next to it, ending in `.before-page-comments`.
 
 You don't have to explain the add-on to the tool. When a session starts, the add-on tells it what it is for
-and how to use it.
+and how to use it. For a tool or session without the add-on, press **Copy prompt** in the toolbar and paste it there.
 
 ## 4. Try it
 

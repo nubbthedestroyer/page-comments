@@ -28,11 +28,14 @@ class Host(unittest.TestCase):
             os.chmod(path, 0o755)
         self.env = {**os.environ, "HOME": os.path.join(self.tmp, "home")}
 
-    def send(self, *comments, wake=True):
-        data = json.dumps({"type": "save", "wake": wake, "comments": comments}).encode()
+    def ask(self, message):
+        data = json.dumps(message).encode()
         r = subprocess.run([sys.executable, os.path.join(self.host, "host.py")], input=struct.pack("=I", len(data)) + data,
                            capture_output=True, env=self.env)
-        reply = json.loads(r.stdout[4:])
+        return json.loads(r.stdout[4:])
+
+    def send(self, *comments, wake=True):
+        reply = self.ask({"type": "save", "wake": wake, "comments": comments})
         self.assertTrue(reply["ok"], reply)
         return reply["batches"]
 
@@ -47,6 +50,9 @@ class Host(unittest.TestCase):
         os.makedirs(os.path.join(self.root, "_claude"), exist_ok=True)
         with open(os.path.join(self.root, "_claude/targets.json"), "w") as f:
             json.dump({name: value}, f)
+
+    def test_says_where_things_are(self):
+        self.assertEqual(self.ask({"type": "names"})["folders"], {"comments": self.root, "program": self.tmp})
 
     def test_unsent_stays_in_inbox(self):
         [b] = self.send(comment("Cart"), wake=False)
