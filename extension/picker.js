@@ -381,10 +381,14 @@ Where to find them, on the computer my Chrome runs on:
   inbox/ holds new ones, sent/ those an agent already has, archive/ finished ones. README.md there explains the files.
 - The program and its docs: ${program} (README.md, INSTALL.md)
 
-How to use it:
-1. If you have the tools open_page_for_comments, wait_for_page_comments, read_page_comments and finish_page_comments, use them. They open a page for me, wait until I press Send, give you the comments and mark them finished.
-2. If you don't, read README.md in the comments folder and work from the files. Section 3 of INSTALL.md shows how to connect the tools. Ask me before you do that.
-3. If you can't reach that folder, tell me instead of guessing.
+How to get them:
+1. If you have the tools open_page_for_comments, wait_for_page_comments, read_page_comments and finish_page_comments, use those. They open a page for me, wait until I press Send, give you the comments and mark them finished.
+2. If you don't, the files are enough:
+   - List what is new: find "${comments}/inbox" -name comments.md
+   - Each comments.md sits in a folder of its own, one for each page I sent. Read it, then look at the pictures beside it: N-close.png is the element for comment N, N-window.png the whole window. comments.json has every detail.
+   - When you take a folder on, move it to the same place under sent/, and when its changes are done, to the same place under archive/.
+   - Section 3 of INSTALL.md shows how to connect the tools from step 1. Ask me before you do that.
+3. If you can't reach files on my computer, say so, and I'll paste the text of comments.md and attach the pictures.
 
 ${name ? `Comments for this work are named "${name}". Leave other names alone.` : "Comments without a name are for whoever I ask. Leave alone the ones with a name that isn't your work."}
 ${trust}
