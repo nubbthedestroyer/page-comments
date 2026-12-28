@@ -1,13 +1,16 @@
 #!/bin/bash
-# Puts Page Comments in ~/page-comments and tells Chrome where its local add-on is.
-# Usage: install.sh [folder where comments are saved]
+# Puts Page Comments in ~/Documents/page-comments and tells Chrome where its local add-on is.
+# Everything is in that one folder: the comments, and the program in app/.
+# Usage: install.sh [another folder where comments are saved]
 set -euo pipefail
 LOCAL_ID="clffbconolbenkgpaplcghfjajkcdgnn"
 STORE_ID=""  # the id the Chrome Web Store gives the extension, once it is there
 from="$(cd "$(dirname "$0")" && pwd)"
-to="$HOME/page-comments"
-saved="$(cat "$to/host/inbox-path.txt" 2>/dev/null || true)"
-comments="${1:-${saved:-$HOME/Documents/page-comments}}"
+home="$HOME/Documents/page-comments"
+to="$home/app"
+old="$HOME/page-comments"  # where versions before 1.7 put the program
+saved="$(cat "$to/host/inbox-path.txt" 2>/dev/null || cat "$old/host/inbox-path.txt" 2>/dev/null || true)"
+comments="${1:-${saved:-$home}}"
 hosts="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
 /usr/bin/python3 --version
 mkdir -p "$to" "$hosts" "$comments/inbox" "$comments/sent" "$comments/archive" "$comments/_claude/open"
@@ -30,3 +33,9 @@ cat > "$hosts/com.desktopninjas.page_comments.json" <<JSON
 }
 JSON
 echo "Installed in $to. INSTALL.md there has the next steps."
+if [ -d "$old/extension" ]; then
+  /usr/bin/python3 "$to/host/setup.py" moved "$old"
+  echo "Moved from $old. In chrome://extensions, press Load unpacked and choose $to/extension."
+  echo "Don't remove the old card first: loading the new folder replaces it and keeps unsent comments."
+  echo "Delete $old once that works and your open coding sessions have ended."
+fi

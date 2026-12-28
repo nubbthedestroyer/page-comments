@@ -1,6 +1,11 @@
 // Injects the picker, takes the pictures, and hands finished comments to the
 // small program on this computer that saves them where coding agents read them.
 const HOST = "com.desktopninjas.page_comments";
+// Chrome can keep running an old copy of this file after an update, even through
+// a restart, while the manifest and the page scripts are new. So this file says
+// for itself which version it is. Keep it the same as in manifest.json. It was
+// background.js before 1.7; the new name is what made Chrome drop that copy.
+const VERSION = "1.7.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });
@@ -70,7 +75,19 @@ async function capture(tab, rect, viewport) {
 async function hello(tab) {
   const { tabNames = {} } = await chrome.storage.session.get("tabNames");
   const known = await chrome.runtime.sendNativeMessage(HOST, { type: "names" }).catch(() => null);
-  return { name: tabNames[tab.id], names: known?.names ?? [], beta: known?.beta ?? {}, folders: known?.folders, canWake: Boolean(known?.canWake) };
+  // The answer goes out first, because a reload cuts it off.
+  setTimeout(() => renew(known?.version), 500);
+  return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], beta: known?.beta ?? {}, folders: known?.folders };
+}
+
+// Loads the version that install.sh put on disk, once for each version, so that
+// an extension loaded from some other folder doesn't reload for ever.
+async function renew(onDisk) {
+  if (!onDisk || onDisk === VERSION || chrome.runtime.getManifest().update_url) return;
+  const { renewed } = await chrome.storage.local.get("renewed");
+  if (renewed === onDisk) return;
+  await chrome.storage.local.set({ renewed: onDisk });
+  chrome.runtime.reload();
 }
 
 // A thread on this computer can ask for a page to be opened with the toolbar on.
@@ -96,7 +113,10 @@ function listen() {
   if (port) return;
   port = chrome.runtime.connectNative(HOST);
   const started = Date.now();
-  port.onMessage.addListener((m) => { if (m.type === "open") openPage(m); });
+  port.onMessage.addListener((m) => {
+    if (m.type === "open") openPage(m);
+    if (m.type === "version") renew(m.version);
+  });
   port.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
     port = null;
@@ -127,6 +147,9 @@ async function send(name, wake) {
   const sent = new Set(comments.map((c) => c.id));
   const now = (await chrome.storage.local.get("comments")).comments ?? [];
   await chrome.storage.local.set({ comments: now.filter((c) => !sent.has(c.id)) });
+  // Kept without its pictures, so that Copy prompt can still hand it over.
+  const last = { comments: comments.map(({ images, ...c }) => c), folders: reply.batches.flatMap((b) => b.folders) };
+  await chrome.storage.local.set({ last });
   return { ok: true, count: comments.length, batches: reply.batches };
 }
 

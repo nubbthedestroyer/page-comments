@@ -54,6 +54,40 @@ class Host(unittest.TestCase):
     def test_says_where_things_are(self):
         self.assertEqual(self.ask({"type": "names"})["folders"], {"comments": self.root, "program": self.tmp})
 
+    def test_versions_match(self):
+        extension = os.path.join(os.path.dirname(SOURCE), "extension")
+        with open(os.path.join(extension, "manifest.json")) as f:
+            version = json.load(f)["version"]
+        with open(os.path.join(extension, "worker.js")) as f:
+            self.assertIn(f'const VERSION = "{version}";', f.read())
+
+    def test_no_name_goes_to_nobody(self):
+        self.target("Project chat", "session_ABC")
+        marks = os.path.join(self.root, "_claude/waiting")
+        os.makedirs(marks)
+        with open(os.path.join(marks, "1"), "w") as f:
+            f.write("Other project\nclaude-code")
+        [b] = self.send(comment(""))
+        self.assertEqual((b["woke"], b["error"], b["for"]), (False, None, ""))
+        self.assertTrue(b["folders"][0].startswith("inbox/"))
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "home/told.txt")))
+
+    def test_claude_session_by_command(self):
+        self.assertEqual(self.setup("send-to", "Shop chat", "claude", "nonsense").returncode, 1)
+        self.assertEqual(self.setup("send-to", "Shop chat", "claude", "session_ABC").returncode, 0)
+        self.assertTrue(self.send(comment("Shop chat"))[0]["woke"])
+
+    def test_moved_tools_use_the_new_copy(self):
+        path = os.path.join(self.tmp, "home/.codex/config.toml")
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w") as f:
+            f.write('model = "x"\n[mcp_servers.page-comments]\nargs = ["/old/host/comments_mcp.py"]\n')
+        self.assertIn("codex", self.setup("moved", "/old").stdout)
+        with open(path) as f:
+            text = f.read()
+        self.assertIn(os.path.join(self.host, "comments_mcp.py"), text)
+        self.assertTrue(text.startswith('model = "x"'))
+
     def test_unsent_stays_in_inbox(self):
         [b] = self.send(comment("Cart"), wake=False)
         self.assertRegex(b["folders"][0], r"^inbox/shop\.example\.com/cart/.*--cart$")

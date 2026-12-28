@@ -19,9 +19,11 @@ detail to find the element in the code. It never sees your passwords, and needs 
 
 - Click the extension's icon (or press Option+Shift+C) on any page, and comment on elements or areas.
 - Let an agent open a page for you with the toolbar on, and wait for your comments.
-- Send to several pieces of work at once, by typing a name in the **For** box.
-- Press **Copy prompt** and paste it to any agent. It says what Page Comments is, where your comments are and how to read them.
-- Wake a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
+- Press **Send**. The first time on a site it asks who gets the comments, then it remembers. It never guesses, so one
+  project's comments don't reach another project's agent.
+- Press **Copy prompt** and paste it to any agent. It holds the comments themselves, so it works without any setup. When
+  Send can't reach an agent, the toolbar says so and points here.
+- Send to a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
 
 | Tool | Status |
 | --- | --- |
@@ -47,7 +49,7 @@ tools as beta too.
 | `store/` | What a Chrome Web Store listing needs. |
 | `docs/status.md` | What is proven, what is not, and what comes next. Start here to continue development. |
 
-Comments are saved in `~/Documents/page-comments`, sorted so that anyone can tell what is new:
+Everything is in `~/Documents/page-comments`: the program in `app/`, and the comments, sorted so that anyone can tell what is new:
 
 - `inbox/`: no agent has been given these yet, or the delivery failed
 - `sent/`: an agent has them
@@ -65,9 +67,11 @@ show the page as you see it, private data included, and they go to the agent you
 ## Working on it
 
     python3 tests/test_host.py     # the add-on, about 10 seconds
+    node tests/browser.js          # the whole thing in a throwaway browser; its first lines say how
     store/build.sh                 # the zip to upload to the Chrome Web Store
 
-After a change, run `bash install.sh` again and press reload on the extension's card in `chrome://extensions`.
+After a change, raise the version in `manifest.json` and `worker.js`, and run `bash install.sh` again. The extension
+reloads itself; refresh your open pages.
 
 Page Comments is an independent project. It is not made, endorsed or sponsored by Anthropic, OpenAI, Google or the
 makers of OpenCode. Their product names belong to them.

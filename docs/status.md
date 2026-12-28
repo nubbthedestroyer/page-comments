@@ -1,6 +1,6 @@
 # Where things stand
 
-For whoever picks this up next. Last updated 2026-12-28, version 1.6.0.
+For whoever picks this up next. Last updated 2026-12-28, version 1.7.0.
 
 ## Proven
 
@@ -26,8 +26,13 @@ table in the README, INSTALL.md and `setup.py status`.
 - `codex exec` cancels MCP tools that have no annotations, because nobody is there to approve them. The ones in
   `comments_mcp.py` must stay truthful.
 - Codex gives up on an MCP call after 60 seconds by default. `setup.py connect` raises that.
-- Chrome reads an unpacked extension's page scripts from disk at once, but keeps the old `background.js` until reload.
-  New messages between the two need a fallback for that moment.
+- Chrome reads an unpacked extension's page scripts and manifest from disk, but keeps running the old background script
+  until the extension is reloaded. Restarting Chrome does not help, and neither does loading a new folder. On 2026-12-28 this hid the old "Wake it" box, so Send saved
+  comments and told nobody. Since 1.7 that script is `worker.js`, a new
+  name so that Chrome drops the old one. It carries its own `VERSION` and reloads itself when `host.py` finds a
+  newer one on disk. The test checks that the two versions match.
+- Comments without a name go to nobody. Before 1.7 they went to one default session, whatever the site, which could hand one
+  project's comments to another.
 - `key` in the manifest keeps the local extension id fixed, which the add-on checks. The private half was not kept, so the
   store will give another id.
 - The page can read whatever is put into it. Treat everything but the Comment lines as untrusted.
