@@ -49,6 +49,7 @@ tools as beta too.
 | `extension/` | The Chrome extension: the toolbar, the pictures and the element details. |
 | `host/host.py` | The local add-on. Chrome starts it on Send. It saves comments on your computer and passes them on. |
 | `host/comments_mcp.py` | A local MCP server, so coding tools can open a page, wait for comments and read them. |
+| `host/update.py` | Installs new versions from GitHub, by itself if you turn that on. |
 | `host/setup.py` | Connects the tools, chooses where Send goes, and lists what is new. |
 | `docs/comments-folder.md` | How the comments folder works. It is also put in that folder as its README. |
 | `store/` | What a Chrome Web Store listing needs. |
@@ -76,8 +77,9 @@ show the page as you see it, private data included, and they go to the agent you
     node tests/clear.js            # clearing and Copy prompt, in Chromium (needs playwright, macOS or Linux)
     store/build.sh                 # the zip to upload to the Chrome Web Store
 
-After a change, raise the version in `manifest.json` and `worker.js`, and run `bash install.sh` again. The extension
-reloads itself; refresh your open pages.
+To try a change from this folder, run `bash install.sh`: the extension reloads itself once its toolbars are closed. To
+get everything that is merged within about a minute, turn on automatic updates once, see [INSTALL.md](INSTALL.md).
+For a release, raise the version in `manifest.json` and `worker.js`.
 
 Page Comments is an independent project. It is not made, endorsed or sponsored by Anthropic, OpenAI, Google or the
 makers of OpenCode. Their product names belong to them.

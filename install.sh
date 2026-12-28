@@ -17,6 +17,7 @@ mkdir -p "$to" "$hosts" "$comments/inbox" "$comments/sent" "$comments/archive" "
 comments="$(cd "$comments" && pwd)"
 cp "$from/docs/comments-folder.md" "$comments/README.md"
 cp "$from/README.md" "$from/INSTALL.md" "$from/PRIVACY.md" "$to/"
+rm -f "$to/host/build.txt"  # until everything is in place, see the end
 cp -R "$from/extension" "$from/host" "$to/"
 printf '%s\n' "$comments" > "$to/host/inbox-path.txt"
 chmod 755 "$to/host/host.py"
@@ -32,6 +33,8 @@ cat > "$hosts/com.desktopninjas.page_comments.json" <<JSON
   "allowed_origins": [$origins]
 }
 JSON
+# Last, because this is what tells a running extension to load the new files.
+(cd "$from/extension" && find . -type f ! -name '.*' | LC_ALL=C sort | while read -r f; do echo "$f"; cat "$f"; done) | cksum > "$to/host/build.txt"
 echo "Installed in $to. INSTALL.md there has the next steps."
 if [ -d "$old/extension" ]; then
   /usr/bin/python3 "$to/host/setup.py" moved "$old"

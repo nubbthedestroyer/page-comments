@@ -156,6 +156,66 @@ class Host(unittest.TestCase):
         self.assertIn("Sorted 1", self.setup("migrate").stdout)
         self.assertTrue(os.path.isdir(os.path.join(self.root, "archive/shop.example.com/cart/2026-01-01-old")))
 
+    def test_updates_itself(self):
+        """The real install.sh, from a repository on this disk, into a stand-in home folder."""
+        repo, home = os.path.join(self.tmp, "repo"), os.path.join(self.tmp, "home")
+        app = os.path.join(home, "Documents/page-comments/app")
+        git = lambda *a: subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", *a], check=True, capture_output=True)
+        up = lambda *a: subprocess.run([sys.executable, os.path.join(app, "host/update.py"), *a], capture_output=True, text=True, env=self.env)
+
+        def read(name):
+            with open(os.path.join(app, name)) as f:
+                return f.read()
+
+        def change(name, text):
+            with open(os.path.join(repo, name), "a") as f:
+                f.write(text)
+            git("commit", "-qam", name)
+        shutil.copytree(os.path.dirname(SOURCE), repo, ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", "inbox-path.txt", "update.json"))
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-qm", "first")
+        subprocess.run(["bash", os.path.join(repo, "install.sh")], check=True, capture_output=True, env=self.env)
+        with open(os.path.join(app, "host/update.json"), "w") as f:
+            json.dump({"repo": repo}, f)
+        build = read("host/build.txt")
+        change("extension/picker.js", "// two\n")
+        self.assertIn("off", up("check").stdout)
+        self.assertEqual(read("host/build.txt"), build)
+        self.assertIn("Installed", up("auto").stdout)
+        self.assertNotEqual(read("host/build.txt"), build)
+        # Chrome's connection is what looks for the next one, and says when it is there.
+        host = os.path.join(app, "host/host.py")
+        with open(host) as f:
+            text = f.read()
+        with open(host, "w") as f:
+            f.write(text.replace("UPDATE_EVERY = 60", "UPDATE_EVERY = 1"))
+        p = subprocess.Popen([sys.executable, host], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=self.env)
+        self.addCleanup(lambda: (p.stdin.close(), p.wait(), p.stdout.close()))
+        ask = json.dumps({"type": "watch"}).encode()
+        p.stdin.write(struct.pack("=I", len(ask)) + ask)
+        p.stdin.flush()
+        hear = lambda: json.loads(p.stdout.read(struct.unpack("=I", p.stdout.read(4))[0]))
+        first = hear()
+        change("extension/picker.js", "// three\n")
+        self.assertNotEqual(hear()["build"], first["build"])
+        self.assertIn("// three", read("extension/picker.js"))
+        # One that can't run is not installed, and the working one stays.
+        change("host/host.py", "def broken(\n")
+        self.assertNotEqual(up().returncode, 0)
+        self.assertNotIn("def broken", read("host/host.py"))
+        self.assertIn("Could not install", up("status").stdout)
+        git("reset", "-q", "--hard", "HEAD~1")
+        # Trying a branch, until it is merged and deleted.
+        git("checkout", "-qb", "try")
+        change("extension/picker.js", "// four\n")
+        self.assertIn("from try", up("follow", "try").stdout)
+        git("checkout", "-q", "main")
+        git("branch", "-qD", "try")
+        self.assertNotEqual(up("follow", "try").returncode, 0)
+        self.assertIn("from main", up().stdout)
+        self.assertNotIn("// four", read("extension/picker.js"))
+
 
 if __name__ == "__main__":
     unittest.main()

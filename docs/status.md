@@ -1,6 +1,6 @@
 # Where things stand
 
-For whoever picks this up next. Last updated 2026-12-28, version 1.8.0.
+For whoever picks this up next. Last updated 2026-12-28, version 1.9.0.
 
 ## Proven
 
@@ -31,6 +31,9 @@ table in the README, INSTALL.md and `setup.py status`.
   comments and told nobody. Since 1.7 that script is `worker.js`, a new
   name so that Chrome drops the old one. It carries its own `VERSION` and reloads itself when `host.py` finds a
   newer one on disk. The test checks that the two versions match.
+- Since 1.9 a reload follows `host/build.txt`, a checksum that `install.sh` writes last, so a change shows up without a new
+  version number. `host.py` tells the extension when it changes, and also starts `host/update.py`, so updates come only
+  while Chrome is open.
 - Comments without a name go to nobody. Before 1.7 they went to one default session, whatever the site, which could hand one
   project's comments to another.
 - `setup.py connect claude` lets Claude wait for and read comments. It does not make Send reach anyone by itself: that takes a

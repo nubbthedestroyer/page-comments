@@ -5,7 +5,7 @@ const HOST = "com.desktopninjas.page_comments";
 // a restart, while the manifest and the page scripts are new. So this file says
 // for itself which version it is. Keep it the same as in manifest.json. It was
 // background.js before 1.7; the new name is what made Chrome drop that copy.
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });
@@ -16,6 +16,7 @@ async function openTabs(change) {
   const { open = [] } = await chrome.storage.session.get("open");
   const next = change ? change(new Set(open)) : new Set(open);
   if (change) await chrome.storage.session.set({ open: [...next] });
+  if (change && ready && !next.size) setTimeout(() => renew(...ready), 0);
   return next;
 }
 
@@ -76,17 +77,30 @@ async function hello(tab) {
   const { tabNames = {} } = await chrome.storage.session.get("tabNames");
   const known = await chrome.runtime.sendNativeMessage(HOST, { type: "names" }).catch(() => null);
   // The answer goes out first, because a reload cuts it off.
-  setTimeout(() => renew(known?.version), 500);
+  setTimeout(() => renew(known?.version, known?.build), 500);
   return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], saved: known?.saved ?? [], beta: known?.beta ?? {}, folders: known?.folders };
 }
 
-// Loads the version that install.sh put on disk, once for each version, so that
-// an extension loaded from some other folder doesn't reload for ever.
-async function renew(onDisk) {
-  if (!onDisk || onDisk === VERSION || chrome.runtime.getManifest().update_url) return;
+// Loads what install.sh put on disk, once for each build, so that an extension
+// loaded from some other folder doesn't reload for ever. A reload cuts off open
+// toolbars, so it waits until the last one is closed.
+let ready = null;
+async function renew(onDisk, build) {
+  if (!onDisk || chrome.runtime.getManifest().update_url) return;
+  const found = build ? `${onDisk} ${build}` : onDisk;
   const { renewed } = await chrome.storage.local.get("renewed");
-  if (renewed === onDisk) return;
-  await chrome.storage.local.set({ renewed: onDisk });
+  if (renewed === found || (!build && onDisk === VERSION)) return;
+  if (!renewed && onDisk === VERSION) return chrome.storage.local.set({ renewed: found }); // just installed
+  ready = [onDisk, build];
+  const open = await openTabs();
+  if (open.size) {
+    for (const tabId of open) {
+      await badge(tabId, "new");
+      await chrome.action.setTitle({ tabId, title: "A new version is ready. Close the comment toolbar to load it." }).catch(() => {});
+    }
+    return;
+  }
+  await chrome.storage.local.set({ renewed: found });
   chrome.runtime.reload();
 }
 
@@ -115,7 +129,7 @@ function listen() {
   const started = Date.now();
   port.onMessage.addListener((m) => {
     if (m.type === "open") openPage(m);
-    if (m.type === "version") renew(m.version);
+    if (m.type === "version") renew(m.version, m.build);
   });
   port.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;

@@ -23,6 +23,22 @@ comments are new, sent and finished.
 3. After an update, refresh your open pages. The extension reloads itself; if the toolbar says it needs a reload, press
    the arrow on its card. Restarting Chrome is not enough.
 
+**Updates.** To have new versions install themselves, run this once:
+
+    /usr/bin/python3 ~/Documents/page-comments/app/host/update.py auto
+
+While Chrome is open, your Mac then looks at the `main` branch on GitHub every minute, installs what is new, and the
+extension reloads itself. If a comment toolbar is open, the icon says **new** and the reload waits until you close it.
+This runs whatever is on that branch, so turn it on only if you trust everyone who can change it. It uses the sign-in
+that `git` already has on your Mac.
+
+| Command | What it does |
+| --- | --- |
+| `update.py` | Installs the newest version now |
+| `update.py follow some-branch` | Tries a branch before it is merged, and goes back to `main` when that branch is deleted |
+| `update.py status` | Says what is installed, and why an update failed |
+| `update.py manual` | Turns automatic updates off |
+
 **Coming from a version before 1.7**, which lived in `~/page-comments`: load the new folder without removing the old card.
 It replaces the old one and keeps your unsent comments.
 

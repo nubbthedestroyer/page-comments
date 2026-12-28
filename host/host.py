@@ -52,6 +52,7 @@ PROGRAM = {"codex": "codex", "opencode": "opencode", "antigravity": "agy"}
 LABEL = {  # tools still in beta
     "codex": "Codex", "opencode": "OpenCode", "antigravity": "Antigravity"}
 STAGES = ("inbox", "sent", "archive")
+UPDATE_EVERY = 60  # seconds between looks for a new version, when update.py is set to auto
 
 
 def version():
@@ -60,6 +61,15 @@ def version():
         with open(os.path.join(os.path.dirname(HERE), "extension", "manifest.json")) as f:
             return json.load(f)["version"]
     except (OSError, ValueError, KeyError):
+        return None
+
+
+def build():
+    """Changes whenever install.sh put different extension files here, even under the same version number."""
+    try:
+        with open(os.path.join(HERE, "build.txt")) as f:
+            return f.read().strip()
+    except OSError:
         return None
 
 
@@ -339,11 +349,20 @@ def start_tool(target, text, folders):
 
 
 def watch():
-    """Passes on requests to open a page until Chrome closes the connection."""
+    """Passes on requests to open a page, and news of an update, until Chrome closes the connection."""
+    import update  # it needs this file
     folder = os.path.join(control_path(), "open")
     os.makedirs(folder, exist_ok=True)
-    reply({"type": "version", "version": version()})
+    told, check, checked = None, None, 0
     while True:
+        installed = (version(), build())
+        # No build after there was one: install.sh is halfway.
+        if installed != told and (installed[1] or not told or not told[1]):
+            reply({"type": "version", "version": installed[0], "build": installed[1]})
+            told = installed
+        if time.time() - checked > UPDATE_EVERY and (not check or check.poll() is not None):
+            checked = time.time()
+            check = update.start_check() if update.state()["auto"] else None
         if select.select([sys.stdin], [], [], 1)[0] and not os.read(0, 4096):
             return
         for file in sorted(f for f in os.listdir(folder) if f.endswith(".json")):
@@ -470,7 +489,7 @@ def main():
             live = waiting()
             tools = {**{n: t for n, t in live if n}, **{n: t for n, t in tools.items() if n not in dict(live)}}
             # canWake is for extensions before 1.7.
-            reply({"version": version(), "names": list(tools), "waiting": [n for n, _ in live if n], "saved": list(targets()), "canWake": bool(tools or live), "beta": {n: beta(t) for n, t in tools.items() if beta(t)},
+            reply({"version": version(), "build": build(), "names": list(tools), "waiting": [n for n, _ in live if n], "saved": list(targets()), "canWake": bool(tools or live), "beta": {n: beta(t) for n, t in tools.items() if beta(t)},
                    "folders": {"comments": root_path(), "program": os.path.dirname(HERE)}})
         elif message.get("type") == "save":
             reply({"ok": True, "batches": save_all(message["comments"], message.get("wake", False))})

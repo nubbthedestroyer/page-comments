@@ -31,7 +31,7 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  const mf=app+'/extension/manifest.json';const m=JSON.parse(fs.readFileSync(mf));m.host_permissions=['<all_urls>'];fs.writeFileSync(mf,JSON.stringify(m));
  c=await launch(app+'/extension');w=await sw(c);await new Promise(r=>setTimeout(r,1000));
  ok('new folder keeps id and settings',await w.evaluate(async()=>chrome.runtime.id+(await chrome.storage.local.get('marker')).marker)==='clffbconolbenkgpaplcghfjajkcdgnnkept','');
- ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.8.0','old script');
+ ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.9.0','old script');
  const p=await c.newPage();await p.goto(url);
  const inject=()=>w.evaluate(async u=>{const [t]=(await chrome.tabs.query({})).filter(t=>t.url===u);await inject(t.id)},url);
  const comment=async(sel,text)=>{await p.mouse.move(5,5);const b=await p.locator(sel).boundingBox();await p.mouse.move(b.x+5,b.y+5);await p.mouse.down();await p.mouse.up();await p.locator('textarea').waitFor();await p.locator('textarea').fill(text);await p.keyboard.press('Enter');await p.waitForTimeout(300)};
@@ -85,13 +85,21 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  const xp=await c.newPage();await xp.goto('chrome://extensions');
  await xp.evaluate(on=>chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:on}),true);
  // 7. a newer version on disk: reloads itself, once
- for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.8.0','1.8.1'))}
+ for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.9.0','1.9.1'))}
  await p.reload();await p.waitForTimeout(500);if(!await p.locator('.bar').count())await inject();
  await p.waitForTimeout(4000);
  const q=await c.newPage();await q.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
  const h=await q.evaluate(()=>chrome.runtime.sendMessage({type:'hello'}).catch(e=>({version:String(e)})));
- ok('reloads itself into the new version',h.version==='1.8.1',JSON.stringify(h));
+ ok('reloads itself into the new version',h.version==='1.9.1',JSON.stringify(h));
  ok('settings survive the reload',await q.evaluate(async()=>(await chrome.storage.local.get('marker')).marker)==='kept','');
  const p2=await c.newPage();await p2.goto(url+'&b=1');
+ // 8. the same version number with other files, while a toolbar is open: waits for it to close
+ const ctl=await c.newPage();await ctl.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
+ const tab=await ctl.evaluate(async u=>{const [t]=(await chrome.tabs.query({})).filter(t=>t.url===u);await chrome.storage.session.set({open:[t.id]});return t.id},url+'&b=1');
+ fs.writeFileSync(app+'/host/build.txt','another build\n');await p.waitForTimeout(3000);
+ ok('an open toolbar holds the reload back, with a mark on the icon',!ctl.isClosed()&&await ctl.evaluate(t=>chrome.action.getBadgeText({tabId:t}),tab)==='new','');
+ await p2.close();await p.waitForTimeout(3000);
+ const after=await c.newPage();await after.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
+ ok('loads it once the toolbar is closed',/another build/.test(await after.evaluate(async()=>(await chrome.storage.local.get('renewed')).renewed))&&ctl.isClosed(),'closed: '+ctl.isClosed());
  await c.close();srv.close();fs.rmSync(T,{recursive:true,force:true});
 })().catch(e=>{console.error(e);process.exit(1)});
