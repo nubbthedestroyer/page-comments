@@ -22,8 +22,12 @@ detail to find the element in the code. It never sees your passwords, and needs 
 - Press **Send**. The first time on a site it asks who gets the comments, then it remembers. It never guesses, so one
   project's comments don't reach another project's agent. Send only shows up when an agent can get the comments.
 - Open **Settings** in the toolbar to connect a Claude session, or to change who gets a site's comments.
-- Press **Copy prompt** and paste it to any agent. It holds the comments themselves, so it works without any setup. When
-  Send can't reach an agent, the toolbar says so and points here.
+- Press **Copy prompt** and paste it to any agent. It holds the comments themselves, so it works without any setup. With
+  the add-on it also says exactly which folders hold the screenshots and details. When Send can't reach an agent, the
+  toolbar says so and points here.
+- Press the comment count, such as **3 comments on 2 pages**, to see what Send and Copy prompt will include. Clear one comment,
+  one page or everything there, with Undo. Comments already handed over can be cleared too, so Copy prompt stops repeating
+  them. Their saved files stay.
 - Send to a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
 
 | Tool | Status |
@@ -69,6 +73,7 @@ show the page as you see it, private data included, and they go to the agent you
 
     python3 tests/test_host.py     # the add-on, about 10 seconds
     node tests/browser.js          # the whole thing in a throwaway browser; its first lines say how
+    node tests/clear.js            # clearing and Copy prompt, in Chromium (needs playwright, macOS or Linux)
     store/build.sh                 # the zip to upload to the Chrome Web Store
 
 After a change, raise the version in `manifest.json` and `worker.js`, and run `bash install.sh` again. The extension

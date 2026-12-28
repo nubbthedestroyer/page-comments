@@ -40,6 +40,13 @@
   .panel form label { display: block; color: #d4d4d8; font-size: 12px; margin-bottom: 8px; }
   .panel form input { display: block; width: 100%; margin-top: 3px; border-radius: 6px; border: 1px solid #52525b; background: #27272a; color: #fff; padding: 6px 8px; }
   .ask { display: flex; align-items: center; gap: 6px; color: #d4d4d8; }
+  .list { position: fixed; pointer-events: auto; background: #18181b; color: #fafafa; border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35);
+    left: 0; right: 0; margin: 0 auto; bottom: 74px; width: 400px; max-width: calc(100vw - 16px); max-height: min(420px, calc(100vh - 100px)); overflow-y: auto; padding: 10px 12px; }
+  .list .line { display: flex; align-items: center; gap: 8px; }
+  .list .line > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list .page { margin-top: 10px; padding-top: 8px; border-top: 1px solid #3f3f46; color: #a1a1aa; }
+  .list .words { padding: 2px 0 2px 8px; }
+  .list .b { padding: 3px 8px; }
   .row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
   [hidden] { display: none !important; }
 </style>
@@ -50,10 +57,13 @@
   <textarea aria-label="Your comment" placeholder="What should change here?"></textarea>
   <div class="row"><button class="b del" hidden>Delete</button><button class="b cancel">Cancel</button><button class="b on save">Save</button></div>
 </div>
+<div class="list" role="dialog" aria-label="Comments ready to hand over" hidden></div>
 <div class="bar" role="toolbar" aria-label="Page comments">
   <button class="b pick"></button><span class="msg" role="status"></span>
+  <button class="b undo" hidden>Undo</button>
   <span class="ask" role="group" aria-label="Who gets these?" hidden></span>
-  <button class="b copy" title="Copy your comments as a message you can paste to any agent">Copy prompt</button>
+  <button class="b ready" aria-expanded="false" title="See what Copy prompt will include, and clear it" hidden></button>
+  <button class="b copy" title="Copy your comments, and where their files are, as a message you can paste to any agent">Copy prompt</button>
   <button class="b on send" hidden></button>
   <button class="b icon gear" title="Settings" aria-label="Settings" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
   <button class="b icon shut" title="Close" aria-label="Close">✕</button>
@@ -74,11 +84,12 @@
   const $ = (s) => root.querySelector(s);
   const ui = { box: $(".box"), tag: $(".tag"), pins: $(".pins"), card: $(".card"), what: $(".what"), text: $("textarea"),
     del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), ask: $(".ask"),
-    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad") };
+    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"),
+    list: $(".list"), ready: $(".ready"), undo: $(".undo") };
   const css = document.createElement("style");
   css.textContent = "html.page-comments-on, html.page-comments-on * { cursor: crosshair !important } html.page-comments-on iframe { pointer-events: none !important }";
 
-  let picking = true, hover = null, base = null /* under the mouse, before ↑ widened it */, down = null, area = null, draft = null, editing = null, comments = [], busy = false;
+  let picking = true, hover = null, base = null /* under the mouse, before ↑ widened it */, down = null, area = null, draft = null, editing = null, comments = [], last = null /* handed over before; Copy prompt repeats it when nothing is new */, busy = false;
   const HINT = "Click an element or drag over an area. ↑ and ↓ widen or narrow.";
   const pageKey = () => location.origin + location.pathname + location.search;
   const clip = (s, n) => { s = (s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
@@ -91,7 +102,7 @@
     if (host.parentNode !== home) home.append(host);
   };
 
-  function say(text, bad) { ui.msg.textContent = text; ui.msg.classList.toggle("bad", !!bad); }
+  function say(text, bad) { ui.undo.hidden = true; ui.msg.textContent = text; ui.msg.classList.toggle("bad", !!bad); }
 
   // ---- describing an element -------------------------------------------------
   const unique = (sel) => { try { return document.querySelectorAll(sel).length === 1; } catch { return false; } };
@@ -188,6 +199,7 @@
   async function choose(target) {
     busy = true;
     closePanel();
+    closeList();
     mount();
     const rect = target.el ? plain(target.el.getBoundingClientRect()) : target.area;
     outline(rect, target.el ? label(target.el) : "area");
@@ -261,10 +273,16 @@
     const to = [...new Set(comments.map((c) => c.for || agent()))];
     const who = to.length > 1 ? "several agents" : to.length ? to[0] : agent();
     ui.send.hidden = !canSend();
-    ui.send.textContent = ["Send", comments.length || "", who && `to ${clip(who, 24)}`].filter(Boolean).join(" ") + (who ? "" : "…");
+    ui.send.textContent = ["Send", who && `to ${clip(who, 24)}`].filter(Boolean).join(" ") + (who ? "" : "…");
     ui.send.title = who ? "Change who gets these in Settings" : "Asks who gets these, then remembers it for this site";
     ui.send.disabled = !comments.length || busy;
     ui.copy.classList.toggle("main", !canSend() && comments.length > 0);
+    const next = comments.length ? comments : last?.comments ?? [];
+    ui.ready.hidden = !next.length;
+    ui.ready.disabled = busy;
+    ui.ready.textContent = comments.length ? count(next) : `Last ${count(next)}`;
+    if (!next.length) closeList();
+    else if (!ui.list.hidden) drawList();
     ui.pins.replaceChildren(...comments.flatMap((c, i) => {
       if (c.page.key !== pageKey()) return [];
       const pin = document.createElement("button");
@@ -275,6 +293,72 @@
     }));
     placePins();
   }
+
+  // ---- what Copy prompt will include -----------------------------------------------
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  function count(list) {
+    const pages = new Set(list.map((c) => c.page.key)).size;
+    return plural(list.length, "comment") + (pages > 1 ? ` on ${pages} pages` : "");
+  }
+  function line(className, text, button, aria, act) {
+    const row = document.createElement("div"), words = document.createElement("span");
+    row.className = "line " + className;
+    words.textContent = words.title = text;
+    row.append(words);
+    if (button) {
+      const b = Object.assign(document.createElement("button"), { className: "b", textContent: button, onclick: act });
+      b.setAttribute("aria-label", aria);
+      row.append(b);
+    }
+    return row;
+  }
+  function drawList() {
+    const fresh = comments.length > 0, list = fresh ? comments : last.comments;
+    const pages = list.reduce((m, c) => m.set(c.page.key, [...(m.get(c.page.key) ?? []), c]), new Map());
+    const rows = [line("", fresh ? (canSend() ? "Copy prompt and Send include:" : "Copy prompt includes:") : "Already handed over. Copy prompt repeats:", "Clear all", "Clear all comments", () => fresh ? clear(list) : clearLast())];
+    for (const [key, on] of pages) {
+      const u = new URL(on[0].page.url), where = u.host + u.pathname + (key === pageKey() ? " (this page)" : "");
+      // What was handed over goes as a whole: its files are not kept by comment.
+      rows.push(fresh ? line("page", where, "Clear", `Clear comments on ${where}`, () => clear(on)) : line("page", where));
+      for (const c of on) rows.push(fresh ? line("words", c.comment, "✕", `Clear comment: ${c.comment}`, () => clear([c])) : line("words", c.comment));
+    }
+    const top = ui.list.scrollTop;
+    ui.list.replaceChildren(...rows);
+    ui.list.scrollTop = top;
+  }
+  function closeList() { ui.list.hidden = true; ui.ready.setAttribute("aria-expanded", "false"); }
+  // Redrawing the list removes the button that was pressed, so the keyboard goes to Undo.
+  function offerUndo(text, act) {
+    say(text);
+    ui.undo.hidden = false;
+    ui.undo.onclick = async () => { await act(); say("Put back."); };
+    ui.undo.focus();
+  }
+  async function clear(list) {
+    const ids = new Set(list.map((c) => c.id)), all = await stored();
+    const gone = all.filter((c) => ids.has(c.id));
+    await save(all.filter((c) => !ids.has(c.id)));
+    offerUndo(`Cleared ${count(gone)}.`, async () => {
+      const now = await stored();
+      await save([...now, ...gone.filter((g) => !now.some((c) => c.id === g.id))].sort((a, b) => a.at.localeCompare(b.at)));
+    });
+  }
+  async function clearLast() {
+    const { last: gone } = await chrome.storage.local.get("last");
+    if (!gone) return;
+    await chrome.storage.local.remove("last");
+    offerUndo(`Cleared ${count(gone.comments)}.`, async () => {
+      if (!(await chrome.storage.local.get("last")).last) await chrome.storage.local.set({ last: gone });
+    });
+  }
+  ui.ready.onclick = () => {
+    if (!ui.list.hidden) return closeList();
+    closeAsk();
+    closePanel();
+    drawList();
+    ui.list.hidden = false;
+    ui.ready.setAttribute("aria-expanded", "true");
+  };
 
   // ---- events --------------------------------------------------------------------
   // While picking, the page never hears the mouse, so open menus stay open.
@@ -314,6 +398,7 @@
       else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && root.activeElement === ui.text) { stop(e); saveCard(); }
       return;
     }
+    if (e.key === "Escape" && !ui.list.hidden) { stop(e); if (e.type === "keydown") { closeList(); ui.ready.focus(); } return; }
     if (!picking || mine(e)) return;
     if (e.key === "Escape") { stop(e); if (e.type === "keydown") pause(); }
     else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && hover && ui.card.hidden) {
@@ -339,7 +424,11 @@
   // Typing a comment must not set off the page's own shortcuts.
   for (const t of ["keydown", "keyup", "keypress", "input", "click", "mousedown", "pointerdown"]) host.addEventListener(t, (e) => e.stopPropagation());
 
-  const watch = (changes) => { if (changes.comments) { comments = changes.comments.newValue ?? []; render(); } };
+  const watch = (changes) => {
+    if (changes.comments) comments = changes.comments.newValue ?? [];
+    if (changes.last) last = changes.last.newValue ?? null;
+    if (changes.comments || changes.last) render();
+  };
   chrome.storage.onChanged.addListener(watch);
   // Apps that change pages without a page load.
   let lastKey = pageKey();
@@ -424,6 +513,7 @@
   ui.gear.onclick = async () => {
     if (!ui.panel.hidden) return closePanel();
     closeAsk();
+    closeList();
     if (!ui.card.hidden) closeCard();
     await refresh();
     drawPanel();
@@ -450,6 +540,8 @@
   // Hands the comments over by paste: to any agent, with or without the add-on.
   ui.copy.onclick = async () => {
     closeAsk();
+    closeList();
+    closePanel();
     let last = (await chrome.storage.local.get("last")).last, unsaved = false;
     if (comments.length) {
       busy = true; render();
@@ -459,10 +551,10 @@
       unsaved = !r?.ok;
       last = unsaved ? { comments: await stored(), folders: [] } : (await chrome.storage.local.get("last")).last;
     }
+    if (last?.folders.length && !folders) await refresh();
     if (!copy(last ? prompt(last) : introduction())) return nudge("Chrome did not allow the copy. Press Copy prompt again.");
     ui.copy.classList.remove("on");
-    const n = last?.comments.length;
-    say(!last ? "Copied how to read your comments. There are none yet." : `Copied ${n} comment${n > 1 ? "s" : ""}. Paste to any agent.${unsaved ? " They stay here until you send them." : ""}`);
+    say(!last ? "Copied how to read your comments. There are none yet." : `Copied ${count(last.comments)}. Paste to any agent.${unsaved ? " The local add-on did not save them, so there are no screenshots or files. They stay here until you clear them." : ""}`);
   };
   // Send could not reach anyone, so point at the way that always works.
   function nudge(text) { say(text, true); ui.copy.classList.add("on"); }
@@ -480,12 +572,26 @@
       return lines.join("\n");
     });
     const files = saved.length && folders ? `
-Screenshots and full details are on the computer my Chrome runs on. If you can read files there, start with comments.md in:
+## More detail, in files
+
+Screenshots and everything recorded about each element are on the computer my Chrome runs on, in ${saved.length > 1 ? "these folders, one for each page" : "this folder"}:
 ${saved.map((f) => `- ${folders.comments}/${f}`).join("\n")}
-If a folder isn't there, look for the same path under sent/ or archive/ instead of inbox/. When the changes are done, move each folder to the same path under archive/, or call finish_page_comments if you have that tool.
-If you can't read them, the list above is enough to start. Ask me for a screenshot if you need one.
-` : "";
-    return `Please make these changes. I marked them on the page with Page Comments, a Chrome extension.
+
+In each folder, N is the comment's number above:
+- comments.md: start here. The comments with the page, window size and element details.
+- N-close.png: the element of comment N, outlined. N-window.png: the whole window at that moment.
+- comments.json: everything recorded, such as the full address, HTML, attributes, computed styles, React components and position.
+
+Read these before you change anything, and look at the pictures. If a folder isn't there, look for the same path under sent/ or archive/ instead of inbox/. When the changes are done, move each folder to the same path under ${folders.comments}/archive/. ${folders.comments}/README.md explains the layout.
+If you can't read files on that computer, tell me, and start from the list above. I can paste a screenshot if you need one.
+` : `
+There are no files or screenshots with these comments, so the list above is all there is. Ask me for a screenshot if you need one.
+`;
+    return `Please make the changes below in the application you are working on here.
+
+I looked at it in my own Chrome and marked what should change with Page Comments, a browser extension: I click an element or drag over an area, and write a comment about it. For each comment you get the page, my words, and details for finding the element in the code: its CSS selector, text, and React component and source file where known. If the pages don't belong to the application you know, say so before you change anything.
+
+## Comments
 
 ${items.join("\n\n")}
 ${files}
@@ -527,6 +633,7 @@ ${TRUST}
     }
     const name = agent();
     closeAsk();
+    closeList();
     busy = true; say("Sending…"); render();
     const r = await chrome.runtime.sendMessage({ type: "send", name, wake: true }).catch((e) => ({ ok: false, error: String(e) }));
     busy = false;
@@ -599,5 +706,5 @@ ${TRUST}
   mount();
   say(HINT);
   render();
-  stored().then((c) => { comments = c; render(); });
+  chrome.storage.local.get(["comments", "last"]).then((s) => { comments = s.comments ?? []; last = s.last ?? null; render(); });
 })();
