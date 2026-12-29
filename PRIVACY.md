@@ -2,6 +2,9 @@
 
 Page Comments has no server, account, analytics or advertising. Its developer receives none of your data.
 
+**You agree first.** After installing, a welcome page says what is recorded and where it goes. Nothing is recorded until
+you press **Agree and start** there.
+
 **What it records.** Only when you save a comment: your words, the address and title of the page, a picture of the
 visible part of the page and one of the element, and details of the element (its text, HTML, attributes, styles and
 position), plus your browser's version, language, time zone and window size. What you typed into form fields is
@@ -16,6 +19,8 @@ address you added in the settings for that site, such as a Slack channel's. An a
 address without the part after `?`, and the name, text and place in the code of the element. It gets no pictures. What they
 receive is then handled under that company's terms. Nothing is sold, or used for anything other than passing on
 your comments.
+
+**Questions.** Ask at [github.com/nubbthedestroyer/page-comments/issues](https://github.com/nubbthedestroyer/page-comments/issues). That page is public.
 
 **Updates.** If you turn on automatic updates, `git` on your computer asks GitHub for new versions every minute while
 Chrome is open. Nothing about your comments or pages is part of that. It is off until you turn it on.

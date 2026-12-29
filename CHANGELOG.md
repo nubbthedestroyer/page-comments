@@ -2,6 +2,12 @@
 
 The newest version is first. The number is the one in `extension/manifest.json`.
 
+## 1.12.0 (2026-12-29)
+
+- A welcome page says what is recorded and where it goes. Nothing is recorded until you agree there. If you have
+  commented with an earlier version, you won't see it.
+- The settings link to the add-on when it is missing.
+
 ## 1.11.0 (2026-12-29)
 
 - The comment count has an ✕ that deletes every comment, after asking, with Undo.

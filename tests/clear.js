@@ -30,6 +30,9 @@ const server = http.createServer((q, r) => {
   const c = await chromium.launchPersistentContext(prof, { channel: "chromium", headless: true, viewport: { width: 1280, height: 800 },
     deviceScaleFactor: SHOTS ? 2 : 1, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
   const w = c.serviceWorkers()[0] || await c.waitForEvent("serviceworker");
+  // The welcome page opens in front, and Chrome pauses drawing in tabs behind it.
+  const hi = c.pages().find((x) => x.url().includes("welcome.html")) || await c.waitForEvent("page", (x) => x.url().includes("welcome.html") || x.waitForURL(/welcome/).then(() => true));
+  await hi.click("#agree"); await hi.close();
   const p = await c.newPage(), base = `http://localhost:${server.address().port}`;
   const open = async (where) => {
     await p.goto(base + where);

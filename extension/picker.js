@@ -89,6 +89,7 @@
   <p class="about"></p>
   <div class="agents" role="radiogroup" aria-label="Who gets comments from this site"></div>
   <button class="b add">Connect a Claude session</button>
+  <p class="get" hidden><a href="https://github.com/nubbthedestroyer/page-comments/blob/main/INSTALL.md" target="_blank" rel="noreferrer">Get the free add-on for Mac</a></p>
   <button class="b leave">Leave comments on this page</button>
   <form hidden>
     <label>Session link<input name="session" placeholder="https://claude.ai/code/session_…" autocomplete="off" spellcheck="false"></label>
@@ -114,7 +115,7 @@
   const $ = (s) => root.querySelector(s);
   const ui = { box: $(".box"), tag: $(".tag"), pins: $(".pins"), card: $(".card"), what: $(".what"), text: $("textarea"),
     del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), ask: $(".ask"),
-    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"), places: $(".places"), addPlace: $(".addplace"), placeForm: $("form.place"), oops: $(".oops"), version: $(".version span"), update: $(".version button"),
+    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), get: $(".get"), form: $("form"), wrong: $(".panel .bad"), places: $(".places"), addPlace: $(".addplace"), placeForm: $("form.place"), oops: $(".oops"), version: $(".version span"), update: $(".version button"),
     list: $(".list"), ready: $(".ready"), split: $(".split"), wipe: $(".wipe"), sure: $(".sure"), undo: $(".undo") };
   const css = document.createElement("style");
   css.textContent = "html.page-comments-on, html.page-comments-on * { cursor: crosshair !important } html.page-comments-on iframe { pointer-events: none !important }";
@@ -536,8 +537,9 @@
     if (on) { ui.form.reset(); ui.form.session.focus(); }
   }
   function drawPanel() {
-    ui.about.textContent = !folders ? "This needs the local add-on, which isn't answering on this computer. Copy prompt works without it."
+    ui.about.textContent = !folders ? "Copy prompt works with any agent, without setup. To send straight to an agent, with screenshots, you need the local add-on. It isn't answering on this computer."
       : tied || known.length ? "Choose who gets comments from this site." : "Optional. Copy prompt works with any agent, without setup.";
+    ui.get.hidden = Boolean(folders);
     ui.leave.hidden = Boolean(folders) || !comments.length;
     const names = tied && !reachable(tied) ? [tied, ...known] : known;
     const row = (name, text, note) => {

@@ -42,6 +42,9 @@ const site = http.createServer((q, r) => {
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--ignore-certificate-errors", "--no-proxy-server",
       `--host-resolver-rules=MAP hooks.slack.com:443 127.0.0.1:${slack.address().port}`] });
   const w = c.serviceWorkers()[0] || await c.waitForEvent("serviceworker");
+  // The welcome page opens in front, and Chrome pauses drawing in tabs behind it.
+  const hi = c.pages().find((x) => x.url().includes("welcome.html")) || await c.waitForEvent("page", (x) => x.url().includes("welcome.html") || x.waitForURL(/welcome/).then(() => true));
+  await hi.click("#agree"); await hi.close();
   const p = await c.newPage(), base = `http://localhost:${site.address().port}`;
   const open = async (where) => {
     await p.goto(where); await p.waitForTimeout(500);

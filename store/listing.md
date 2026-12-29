@@ -1,30 +1,47 @@
 # Chrome Web Store listing
 
-Nothing has been submitted. This is what to fill in, field by field.
+Nothing has been submitted. This is what to fill in, tab by tab, in the
+[developer dashboard](https://chrome.google.com/webstore/devconsole).
 
-**Name:** Page Comments for AI Coding Agents
+## Store listing tab
 
-**Summary** (from the manifest): Point at anything on a page in your own signed-in Chrome, write a comment, and send
-it to Claude or another coding agent.
-
-**Category:** Developer Tools. **Language:** English.
+**Name** and **summary** come from the manifest. **Category:** Developer Tools. **Language:** English.
 
 **Description**
 
-> Show your coding agent what you mean, in the Chrome you already use.
+> Click anything on a web page, write what should change, and hand it to your coding agent.
 >
-> Claude's built-in browser can't use your Chrome logins, and Claude Projects sometimes has trouble opening a browser
-> window. With Page Comments you stay in your own signed-in Chrome: click an element or drag over an area, write
-> what should change, and press Send. Your agent gets your words, a picture, and the details it needs to find that
-> element in the code.
+> Page Comments works in the Chrome you already use, signed in as you are. Pick an element or drag over an area and write a comment. Your agent gets your words, plus what it needs to find that spot in the code: the selector, the text, and the React component and source file where the page shows them.
 >
-> Works with Claude Code and Claude Projects. Codex, OpenCode and Antigravity are in beta.
+> READY RIGHT AWAY
+> • Copy prompt puts all your comments in one message. Paste it to any coding agent.
+> • Comment on several pages, then hand everything over at once.
+> • See what will be included, clear what you don't need, and undo if you change your mind.
+> • Post comments to Slack or your own automation, on the sites you choose.
 >
-> You can also have Send post your comments to a Slack channel or start an automation.
+> WITH THE FREE MAC ADD-ON
+> • Send comments straight to an agent session, with screenshots.
+> • Let an agent open a page for you and wait for your comments.
+> • Works with Claude Code. Codex, OpenCode and Antigravity are in beta.
+> The add-on is a separate, open source download. It needs a Mac and a few commands in a terminal: https://github.com/nubbthedestroyer/page-comments
 >
-> Sending straight to an agent needs a small free add-on on your Mac. No account, no server, no tracking.
+> YOUR DATA
+> When you comment, the extension records your words, the page's address and title, a picture of the visible page, details of the element, and basic browser details. It all stays on your computer until you hand it over, and goes only to the agents and addresses you choose. No account, no tracking, no ads. The developer receives nothing.
 >
-> An independent project, not made or endorsed by Anthropic, OpenAI or Google.
+> Page Comments is an independent project. It is not made or endorsed by Anthropic, OpenAI, Google or Slack.
+
+**Graphics**
+
+| Field | File |
+| --- | --- |
+| Store icon | `store/icon.png` (128x128, with the margin the store asks for) |
+| Screenshots | `store/screenshots/`, in the order of their numbers (1280x800, an invented shop) |
+| Small promo tile | `store/promo.png` (440x280) |
+
+**Homepage URL:** https://github.com/nubbthedestroyer/page-comments
+**Support URL:** https://github.com/nubbthedestroyer/page-comments/issues
+
+## Privacy tab
 
 **Single purpose:** Let a person comment on parts of a web page and hand those comments to their own coding agent.
 
@@ -32,31 +49,50 @@ it to Claude or another coding agent.
 
 | Permission | Reason |
 | --- | --- |
-| `activeTab` | Show the toolbar on, and take a picture of, the page where the person clicks the icon. |
-| `scripting` | Put the toolbar on that page. |
-| `storage` | Keep comments until they are sent. |
-| `unlimitedStorage` | The pictures in unsent comments can pass the normal limit. |
-| `nativeMessaging` | Hand comments to the local add-on, which saves them and passes them to the agent. |
-| `<all_urls>`, optional | Asked for only when an agent first opens a page for the person, so the toolbar can start there without a click. When the person adds a web address to post comments to, only that one site is asked for. |
+| `activeTab` | Shows the comment toolbar on the page where the person clicks the extension's icon, and takes a picture of the visible page when they pick something to comment on. |
+| `scripting` | Puts the comment toolbar into that page. All scripts are part of the extension's package. |
+| `storage` | Keeps comments, and the person's settings, on the computer until the comments are handed over. |
+| `unlimitedStorage` | Comments that are not handed over yet include pictures of the page, which can pass the normal storage limit. |
+| `nativeMessaging` | Hands comments to an optional, open source add-on that the person installs separately. It saves them as files on the computer and passes them to the person's coding agent. The extension works without it. |
+| Host permission (`<all_urls>`, optional) | Never asked for at install. If the person installed the add-on and an agent opens a page for them, a page in the extension explains why and asks, so the toolbar can start there without a click. If they add a web address to post comments to, only that one site is asked for, and it is given back when they remove it. |
 
-**Remote code:** none. **Data types to tick:** website content; personal communications no; web history no (only the
-address of a page the person comments on, which falls under website content and should be described as such).
+**Remote code:** No, I am not using remote code.
 
-## Files
+**Data usage:** tick **Website content** (text, pictures and element details of what the person comments on) and **Web
+history** (the address, title and time of pages the person comments on, and no others). The store counts data that only
+stays on the computer too. Then tick all three statements under it. They are true: nothing is sold, used for anything else, or used for lending.
+
+**Privacy policy URL:** https://github.com/nubbthedestroyer/page-comments/blob/main/PRIVACY.md
+
+## Distribution tab
+
+Free, all regions. **Unlisted** is the careful start: only people with the link can install it, and it can be made public later.
+
+## Test instructions tab
+
+> No account or sign-in is needed.
+> 1. After installing, a welcome page opens. Press "Agree and start".
+> 2. Open any website, such as https://example.com, and click the extension's icon.
+> 3. Click the heading on the page, type a comment and press Save.
+> 4. Press "Copy prompt" and paste into any text field. The message holds your comment and the element's details.
+> 5. Press the comment count in the toolbar to see and clear comments.
+> The settings button mentions an optional add-on for Mac. Without it, "Send to an agent" is unavailable, and everything above works.
+
+## Making the files
 
 - `build.sh` makes `dist/page-comments-<version>.zip`, without the `key` that fixes the id for local installs.
-- `screenshots/`: 1280x800, made with an invented shop. Taken with version 1.11.
-- Icon: `extension/icons/128.png`.
+- `promo.html` is the source of `promo.png` and `icon.png`.
 
 ## Before submitting
 
-1. **A public privacy policy address.** The form asks for a link, and `PRIVACY.md` in this repository can be it once
-   the repository is public.
-2. **A public place to get the add-on.** Store users need `install.sh` and `host/`. A public repository covers that for people
-   who know git; everyone else needs a real installer, see `docs/status.md`.
-3. **The store's extension id.** The store gives the extension a new id. Installs need it, so put it in `STORE_ID` in
-   `install.sh` before release.
-4. **The name.** It leaves "Claude" out on purpose. Anthropic lets others say in plain text what a product works with,
-   but not use the Claude Code or Anthropic names in a product's name, and other uses of its names need written permission
-   ([source](https://code.claude.com/docs/en/legal-and-compliance)). The store also bars suggesting an endorsement
-   ([source](https://developer.chrome.com/docs/webstore/program-policies/impersonation-and-intellectual-property)).
+1. **The repository has to be public.** The privacy policy, the add-on and the support page are all links into it.
+2. **The store's extension id.** The store gives the extension a new id as soon as the zip is uploaded, before any
+   review. The add-on only answers ids it knows, so put it in `STORE_ID` in `install.sh` and merge that first.
+3. **The developer account** needs a publisher name, a verified contact email and 2-step verification.
+
+## Good to know
+
+**The name** leaves "Claude" out on purpose. Anthropic lets others say in plain text what a product works with,
+but not use the Claude Code or Anthropic names in a product's name, and other uses of its names need written permission
+([source](https://code.claude.com/docs/en/legal-and-compliance)). The store also bars suggesting an endorsement
+([source](https://developer.chrome.com/docs/webstore/program-policies/impersonation-and-intellectual-property)).

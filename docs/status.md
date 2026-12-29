@@ -1,6 +1,6 @@
 # Where things stand
 
-For whoever picks this up next. Last updated 2026-12-29, version 1.11.0.
+For whoever picks this up next. Last updated 2026-12-29, version 1.12.0.
 
 ## Proven
 
@@ -58,5 +58,8 @@ handles that: it loads a waiting store update once the toolbars are closed, and 
 Neither has run against the real store. The store doesn't update the local add-on, so that needs a signed installer with
 its own updates, and the extension has to keep working with older add-ons.
 
-The Chrome Web Store: `store/listing.md` has the finished text, and under "Before submitting" what is still missing.
-Nothing has been submitted.
+The Chrome Web Store: `store/listing.md` has the text for every field, and under "Before submitting" what is still
+missing. Nothing has been submitted. `welcome.html` (1.12) is there because the store wants a clear yes inside the extension
+before it records anything ([source](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)). When
+what is recorded or where it goes changes, that page, `PRIVACY.md`, the listing and the store's privacy tab change together,
+and people who already agreed have to be told.
