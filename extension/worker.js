@@ -5,7 +5,7 @@ const HOST = "com.desktopninjas.page_comments";
 // a restart, while the manifest and the page scripts are new. So this file says
 // for itself which version it is. Keep it the same as in manifest.json. It was
 // background.js before 1.7; the new name is what made Chrome drop that copy.
-const VERSION = "1.11.0";
+const VERSION = "1.12.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });
@@ -24,7 +24,18 @@ async function badge(tabId, text) {
   await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
 }
 
+// Nothing is recorded before the person has agreed to it on welcome.html.
+const agreed = async () => Boolean((await chrome.storage.local.get("agreed")).agreed);
+const welcome = (query = "") => chrome.runtime.getURL("welcome.html") + query;
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+  if (reason === "install" && !await agreed()) await chrome.tabs.create({ url: welcome() });
+  // Whoever used it before there was a welcome page keeps going. None of those came from the store.
+  const [major, minor] = (previousVersion ?? "").split(".").map(Number);
+  if (reason === "update" && major === 1 && minor < 12) await chrome.storage.local.set({ agreed: "before 1.12" });
+});
+
 chrome.action.onClicked.addListener(async (tab) => {
+  if (!await agreed()) return chrome.tabs.create({ url: welcome() });
   try {
     await inject(tab.id); // a second click closes the toolbar, see picker.js
     await openTabs((s) => s.add(tab.id));
@@ -134,7 +145,12 @@ async function update() {
 async function openPage({ url, name }) {
   if (!/^https?:\/\//.test(url)) return;
   const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
-  const setup = chrome.runtime.getURL("setup.html") + "?" + new URLSearchParams({ url, name });
+  const query = "?" + new URLSearchParams({ url, name });
+  if (!await agreed()) {
+    const tab = await chrome.tabs.create({ url: welcome(query) });
+    return chrome.windows.update(tab.windowId, { focused: true });
+  }
+  const setup = chrome.runtime.getURL("setup.html") + query;
   // Noted before the page loads, so that its load is not missed.
   const tab = await chrome.tabs.create({ url: allowed ? "about:blank" : setup });
   if (allowed) await tie(tab.id, name).then(() => chrome.tabs.update(tab.id, { url }));

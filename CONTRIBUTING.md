@@ -26,15 +26,16 @@ lists traps that already cost somebody time.
     python3 tests/test_host.py     # the add-on, about 10 seconds. GitHub runs this on every pull request
     node tests/clear.js            # clearing and Copy prompt
     node tests/address.js          # posting to Slack and other addresses, with stand-ins (needs openssl)
+    node tests/welcome.js          # nothing is recorded before the person agrees
     node tests/browser.js          # installing, sending, updating: the whole thing
 
-The last three drive the real extension in a throwaway browser on macOS or Linux, and don't touch your own Chrome. They need
+All but the first drive the real extension in a throwaway browser on macOS or Linux, and don't touch your own Chrome. They need
 Playwright:
 
     npm i --no-save playwright playwright-core && npx playwright install chromium
 
 `tests/browser.js` needs `CHROME` set to a Chromium or Chrome for Testing program, and the full git history, because it
-upgrades from an old version. `clear.js` and `address.js` run only by hand, so say in the pull request which ones you ran.
+upgrades from an old version. The browser tests run only by hand, so say in the pull request which ones you ran.
 
 ## Before you open a pull request
 
