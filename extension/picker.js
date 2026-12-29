@@ -41,6 +41,9 @@
   .version button:hover { color: #fff; }
   .agents:not(:empty) { margin-bottom: 10px; }
   .panel form label { display: block; color: #d4d4d8; font-size: 12px; margin-bottom: 8px; }
+  .panel a { color: #93c5fd; font-size: 12px; }
+  .panel .oops { color: #fca5a5; margin: 8px 0 0; }
+  .panel .also { margin-top: 14px; padding-top: 12px; border-top: 1px solid #3f3f46; }
   .panel form input { display: block; width: 100%; margin-top: 3px; border-radius: 6px; border: 1px solid #52525b; background: #27272a; color: #fff; padding: 6px 8px; }
   .ask { display: flex; align-items: center; gap: 6px; color: #d4d4d8; }
   .list { position: fixed; pointer-events: auto; background: #18181b; color: #fafafa; border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35);
@@ -83,12 +86,25 @@
     <div class="row"><button class="b" type="button">Cancel</button><button class="b on" type="submit">Connect</button></div>
   </form>
   <p class="bad" role="alert" hidden></p>
+  <div class="also">
+    <h2>Post to a web address</h2>
+    <p>Optional. Send can also post your comments to Slack, or to an automation. Tick the ones for this site.</p>
+    <div class="agents places" role="group" aria-label="Web addresses that get comments from this site"></div>
+    <button class="b addplace">Add a web address</button>
+    <form class="place" hidden>
+      <label>Web address<input name="url" placeholder="https://hooks.slack.com/services/…" autocomplete="off" spellcheck="false"></label>
+      <label>Name<input name="label" maxlength="40" placeholder="Such as Design channel" autocomplete="off"></label>
+      <p>It gets your words, the page's title and address, and which element you picked. No screenshots. Chrome will ask you to allow the address. <a href="https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/" target="_blank" rel="noreferrer">Get an address from Slack</a></p>
+      <div class="row"><button class="b" type="button">Cancel</button><button class="b on" type="submit">Add</button></div>
+    </form>
+    <p class="oops" role="alert" hidden></p>
+  </div>
   <div class="version"><span role="status"></span><button>Check for updates</button></div>
 </div>`;
   const $ = (s) => root.querySelector(s);
   const ui = { box: $(".box"), tag: $(".tag"), pins: $(".pins"), card: $(".card"), what: $(".what"), text: $("textarea"),
     del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), ask: $(".ask"),
-    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"), version: $(".version span"), update: $(".version button"),
+    gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"), places: $(".places"), addPlace: $(".addplace"), placeForm: $("form.place"), oops: $(".oops"), version: $(".version span"), update: $(".version button"),
     list: $(".list"), ready: $(".ready"), undo: $(".undo") };
   const css = document.createElement("style");
   css.textContent = "html.page-comments-on, html.page-comments-on * { cursor: crosshair !important } html.page-comments-on iframe { pointer-events: none !important }";
@@ -273,9 +289,10 @@
     ui.pick.classList.toggle("on", picking);
     ui.pick.title = picking ? "Pause to use the page (Esc)" : "Pick elements again";
     document.documentElement.classList.toggle("page-comments-on", picking);
-    // Send is there only when an agent can get the comments. Otherwise Copy prompt is the way.
-    const to = [...new Set(comments.map((c) => c.for || agent()))];
-    const who = to.length > 1 ? "several agents" : to.length ? to[0] : agent();
+    // Send is there only when someone can get the comments. Otherwise Copy prompt is the way.
+    const list = comments.length ? comments : [{ for: "", page: { url: location.href } }];
+    const to = [...new Set(list.flatMap((c) => [c.for || agent(), ...placesFor(c.page.url).map((a) => a.name)]))].filter(Boolean);
+    const who = asks(list) ? "" : to.length > 2 ? "several places" : to.join(" and ");
     ui.send.hidden = !canSend();
     ui.send.textContent = ["Send", who && `to ${clip(who, 24)}`].filter(Boolean).join(" ") + (who ? "" : "…");
     ui.send.title = who ? "Change who gets these in Settings" : "Asks who gets these, then remembers it for this site";
@@ -334,8 +351,12 @@
   // Redrawing the list removes the button that was pressed, so the keyboard goes to Undo.
   function offerUndo(text, act) {
     say(text);
+    offer("Undo", async () => { await act(); say("Put back."); });
+  }
+  function offer(text, act) {
+    ui.undo.textContent = text;
     ui.undo.hidden = false;
-    ui.undo.onclick = async () => { await act(); say("Put back."); };
+    ui.undo.onclick = act;
     ui.undo.focus();
   }
   async function clear(list) {
@@ -443,10 +464,14 @@
 
   // ---- who gets the comments -----------------------------------------------------
   let folders = null /* no add-on, no folders */, beta = {}, known = [] /* who Send can reach */, waiting = [], removable = [];
-  let tied = "" /* the thread that opened this page */, chosen = "" /* the person's choice for this site */;
+  let tied = "" /* the thread that opened this page */, chosen = "" /* the person's choice for this site, or false for no agent */;
+  let places = [] /* web addresses that Send can also post to */;
   const reachable = (name) => known.some((n) => n.toLowerCase() === name.toLowerCase());
   const agent = () => tied || (chosen && reachable(chosen) ? chosen : "");
-  const canSend = () => Boolean(tied || known.length);
+  const placesFor = (url) => places.filter((a) => a.sites.includes(new URL(url).origin));
+  const noAgent = () => chosen === false && !tied && placesFor(location.href).length > 0;
+  const asks = (list) => Boolean(known.length) && !agent() && !noAgent() && list.some((c) => !c.for);
+  const canSend = () => Boolean(tied || known.length || [location.href, ...comments.map((c) => c.page.url)].some((u) => placesFor(u).length));
   async function refresh() {
     const h = await chrome.runtime.sendMessage({ type: "hello" }).catch(() => null);
     if (!h) return;
@@ -455,6 +480,7 @@
     waiting = h.waiting ?? [];
     removable = h.saved ?? [];
     known = [...new Set([...waiting, ...h.names])];
+    places = h.addresses ?? [];
     if (h.version !== chrome.runtime.getManifest().version) say("Page Comments was updated. Press reload on its card in chrome://extensions, then refresh this page.", true);
     render();
     return h;
@@ -485,13 +511,13 @@
   }
   function drawPanel() {
     ui.about.textContent = !folders ? "This needs the local add-on, which isn't answering on this computer. Copy prompt works without it."
-      : canSend() ? "Choose who gets comments from this site." : "Optional. Copy prompt works with any agent, without setup.";
+      : tied || known.length ? "Choose who gets comments from this site." : "Optional. Copy prompt works with any agent, without setup.";
     ui.leave.hidden = Boolean(folders) || !comments.length;
     const names = tied && !reachable(tied) ? [tied, ...known] : known;
     const row = (name, text, note) => {
       const line = document.createElement("div"), label = document.createElement("label"), input = document.createElement("input"), n = document.createElement("span");
       line.className = "agent"; n.className = "n"; n.textContent = n.title = text;
-      Object.assign(input, { type: "radio", name: "agent", checked: agent().toLowerCase() === name.toLowerCase(), onchange: () => pickAgent(name) });
+      Object.assign(input, { type: "radio", name: "agent", checked: name === false ? noAgent() : !(name === "" && noAgent()) && agent().toLowerCase() === name.toLowerCase(), onchange: () => pickAgent(name) });
       label.append(input, n);
       if (note) label.append(Object.assign(document.createElement("small"), { textContent: note }));
       line.append(label);
@@ -503,7 +529,32 @@
       return line;
     };
     ui.agents.replaceChildren(...(names.length ? [row("", "Ask when I press Send"),
+      ...(placesFor(location.href).length ? [row(false, "No agent")] : []),
       ...names.map((n) => row(n, n, [beta[n] && `${beta[n]} (beta)`, waiting.includes(n) && "waiting now"].filter(Boolean).join(", ")))] : []));
+    ui.places.replaceChildren(...places.map((a) => {
+      const line = document.createElement("div"), label = document.createElement("label"), n = document.createElement("span");
+      line.className = "agent"; n.className = "n"; n.textContent = n.title = a.name;
+      const input = Object.assign(document.createElement("input"), { type: "checkbox", checked: placesFor(location.href).includes(a), onchange: () => changePlace({ type: "changeAddress", id: a.id, on: input.checked }) });
+      const b = Object.assign(document.createElement("button"), { textContent: "Remove", onclick: () => changePlace({ type: "changeAddress", id: a.id, remove: true }) });
+      b.setAttribute("aria-label", `Remove ${a.name}`);
+      label.append(input, n, Object.assign(document.createElement("small"), { textContent: a.host }));
+      line.append(label, b);
+      return line;
+    }));
+  }
+  function oops(text) { ui.oops.textContent = text; ui.oops.hidden = !text; }
+  function showPlaceForm(on) {
+    ui.placeForm.hidden = !on;
+    ui.addPlace.hidden = on;
+    oops("");
+    if (on) { ui.placeForm.reset(); ui.placeForm.elements.url.focus(); }
+  }
+  async function changePlace(message) {
+    const r = await chrome.runtime.sendMessage(message).catch((e) => ({ ok: false, error: String(e?.message ?? e) }));
+    if (!r?.ok) return oops(r?.error || "That did not work. Reload the extension and try again.");
+    await refresh();
+    showPlaceForm(false);
+    drawPanel();
   }
   async function change(target) {
     const r = await chrome.runtime.sendMessage({ type: "target", ...target }).catch((e) => ({ ok: false, error: String(e) }));
@@ -522,6 +573,7 @@
     await refresh();
     drawPanel();
     showForm(false);
+    showPlaceForm(false);
     ui.version.textContent = `Version ${chrome.runtime.getManifest().version}`;
     const b = ui.bar.getBoundingClientRect();
     Object.assign(ui.panel.style, { right: Math.max(8, innerWidth - b.right) + "px", bottom: innerHeight - b.top + 8 + "px" });
@@ -545,6 +597,14 @@
     if (!session) return wrong("That link has no session in it. Open the session on claude.ai/code and copy its address.");
     if (!name) return wrong("Give it a name, so you can tell it apart from others.");
     change({ name, session });
+  };
+  ui.addPlace.onclick = () => showPlaceForm(true);
+  ui.placeForm.querySelector("[type=button]").onclick = () => showPlaceForm(false);
+  ui.placeForm.oninput = () => oops("");
+  ui.placeForm.onsubmit = (e) => {
+    e.preventDefault();
+    const { url, label } = ui.placeForm.elements;
+    changePlace({ type: "addAddress", url: url.value, name: label.value });
   };
   ui.leave.onclick = async () => { closePanel(); pause(); const [text, bad] = await leaveOnPage(); say(text, bad); render(); };
 
@@ -641,7 +701,7 @@ ${TRUST}
     // Never guess who gets them: another project's agent could be listening.
     if (!agent() && comments.some((c) => !c.for)) {
       await refresh();
-      if (known.length && !agent()) return askWho();
+      if (asks(comments)) return askWho();
     }
     const name = agent();
     closeAsk();
@@ -653,7 +713,7 @@ ${TRUST}
       pause();
       const [text, bad] = await leaveOnPage();
       bad ? say(text, true) : nudge(text);
-    } else if (r?.ok) { pause(); report(r.batches); }
+    } else if (r?.ok) { pause(); report(r); }
     else nudge(r?.error || "Not sent, your comments are kept.");
     render();
   };
@@ -663,7 +723,10 @@ ${TRUST}
     ui.ask.replaceChildren("Who gets these?", ...known.slice(0, 4).map((n) => button(clip(n, 28) + (beta[n] ? " (beta)" : ""), async () => {
       await pickAgent(n);
       ui.send.click();
-    })));
+    })), ...(placesFor(location.href).length ? [button(`Only ${clip(placesFor(location.href).map((a) => a.name).join(" and "), 28)}`, async () => {
+      await pickAgent(false);
+      ui.send.click();
+    })] : []));
     ui.ask.hidden = false;
     ui.ask.querySelector("button").focus();
   }
@@ -694,14 +757,34 @@ ${TRUST}
   chrome.storage.local.get("onPage").then(({ onPage: p }) => {
     if (p && p.origin === location.origin && Date.now() - p.at < 3600e3) putOnPage(p.list);
   });
-  function report(batches) {
+  function report(r) {
     const who = (list) => list.map((b) => b.for).join(" and ");
-    const told = batches.filter((b) => b.woke), rest = batches.filter((b) => !b.woke);
-    const done = told.length ? `Sent to ${who(told)}. ` : "";
-    if (!rest.length) { ui.copy.classList.remove("on"); return say(done.trim()); }
-    const failed = rest.find((b) => b.error), named = rest.filter((b) => b.for);
-    const why = failed ? ` (${failed.for}: ${failed.error})` : named.length ? ` (nothing is set up or waiting for ${who(named)})` : "";
-    nudge(`${done}Saved, but no agent was told${why}. Press Copy prompt and paste it to yours.`);
+    // An unnamed batch is fine when every comment in it went to a web address.
+    const told = r.batches.filter((b) => b.woke), rest = r.batches.filter((b) => !b.woke && (b.for || r.nowhere));
+    const got = [...told.map((b) => b.for), ...r.posts.filter((p) => p.ok).map((p) => p.name)];
+    const done = got.length ? `Sent to ${got.join(" and ")}. ` : "", lost = r.posts.filter((p) => !p.ok);
+    const kept = r.kept ? ` ${plural(r.kept, "comment")} had nowhere to go, and stay here.` : "";
+    if (rest.length) {
+      const failed = rest.find((b) => b.error), named = rest.filter((b) => b.for);
+      const why = failed ? ` (${failed.for}: ${failed.error})` : named.length ? ` (nothing is set up or waiting for ${who(named)})` : "";
+      nudge(`${done}Saved, but ${told.length ? "not every agent was" : "no agent was"} told${why}. Press Copy prompt and paste it to yours.${missed(lost)}`);
+    } else if (r.untold) nudge(`${done}No agent was told, because the local add-on isn't answering. Press Copy prompt and paste it to yours.${missed(lost)}${kept}`);
+    else {
+      ui.copy.classList.remove("on");
+      say((done + missed(lost) + kept).trim(), lost.length > 0);
+    }
+    if (lost.length) retry(lost);
+  }
+  const missed = (lost) => lost.map((p) => ` ${p.name} did not get them (${p.error}).`).join("");
+  function retry(lost) {
+    offer("Try again", async () => {
+      say("Sending…");
+      const r = await chrome.runtime.sendMessage({ type: "repost", ids: lost.map((p) => p.id) }).catch(() => null);
+      if (!r?.ok) return say("That did not work. Reload the extension and try again.", true);
+      const still = r.posts.filter((p) => !p.ok), got = r.posts.filter((p) => p.ok).map((p) => p.name);
+      say(`${got.length ? `Sent to ${got.join(" and ")}.` : ""}${missed(still)}`.trim() || "There was nothing left to send.", still.length > 0);
+      if (still.length) retry(still);
+    });
   }
   function close(quiet) {
     for (const [t, f] of on) window.removeEventListener(t, f, { capture: true });

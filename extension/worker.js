@@ -5,7 +5,7 @@ const HOST = "com.desktopninjas.page_comments";
 // a restart, while the manifest and the page scripts are new. So this file says
 // for itself which version it is. Keep it the same as in manifest.json. It was
 // background.js before 1.7; the new name is what made Chrome drop that copy.
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });
@@ -78,7 +78,8 @@ async function hello(tab) {
   const known = await chrome.runtime.sendNativeMessage(HOST, { type: "names" }).catch(() => null);
   // The answer goes out first, because a reload cuts it off.
   setTimeout(() => renew(known?.version, known?.build), 500);
-  return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], saved: known?.saved ?? [], beta: known?.beta ?? {}, folders: known?.folders };
+  return { version: VERSION, name: tabNames[tab.id], names: known?.names ?? [], waiting: known?.waiting ?? [], saved: known?.saved ?? [], beta: known?.beta ?? {}, folders: known?.folders,
+    addresses: (await addresses()).map(({ url, ...a }) => ({ ...a, host: new URL(url).host })) };
 }
 
 // Loads what install.sh put on disk, once for each build, so that an extension
@@ -166,28 +167,122 @@ chrome.runtime.onStartup.addListener(listen);
 chrome.runtime.onInstalled.addListener(listen);
 listen();
 
+// Web addresses that Send also posts to, such as a Slack channel's. Each is on
+// only for the sites it was chosen for, so one project's comments stay out of
+// another's channel. Posted from here, so it needs no local add-on. The address
+// works like a password: the toolbar only gets to know its host.
+const siteOf = (url) => new URL(url).origin;
+async function addresses() { return (await chrome.storage.local.get("addresses")).addresses ?? []; }
+const patternOf = (url) => { const u = new URL(url); return `${u.protocol}//${u.hostname}/*`; };
+
+async function addAddress({ url, name }, page) {
+  let u;
+  try { u = new URL(url.trim()); } catch { return { ok: false, error: "That is not a full web address. It starts with https://" }; }
+  const here = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+  if (u.protocol !== "https:" && !(here && u.protocol === "http:")) return { ok: false, error: "The address has to start with https://, so that nobody can read along." };
+  if (u.username || u.password) return { ok: false, error: "Chrome can't post to an address with a sign-in in it." };
+  name = name.trim().slice(0, 40);
+  if (!name) return { ok: false, error: "Give it a name, so you can tell it apart from others." };
+  // Before anything that waits: Chrome only asks right after a click.
+  if (!await chrome.permissions.request({ origins: [patternOf(u.href)] })) return { ok: false, error: `Not added. Chrome needs your permission to post to ${u.host}.` };
+  const known = await addresses(), same = known.find((a) => a.url === u.href);
+  if (same) return { ok: false, error: `You already have this address, as ${same.name}. Tick it to use it on this site.` };
+  if (known.some((a) => a.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `There is already an address called ${name}. Use another name.` };
+  await chrome.storage.local.set({ addresses: [...known, { id: crypto.randomUUID(), name, url: u.href, sites: [siteOf(page)] }] });
+  return { ok: true };
+}
+async function changeAddress({ id, on, remove }, page) {
+  const known = await addresses(), it = known.find((a) => a.id === id), site = siteOf(page);
+  if (!it) return { ok: true };
+  if (!remove) {
+    it.sites = it.sites.filter((s) => s !== site).concat(on ? [site] : []);
+    await chrome.storage.local.set({ addresses: known });
+    return { ok: true };
+  }
+  const left = known.filter((a) => a !== it), origins = [patternOf(it.url)];
+  await chrome.storage.local.set({ addresses: left });
+  // Gives back what Chrome allowed for it, unless something else still needs it.
+  if (!left.some((a) => patternOf(a.url) === origins[0]) && !await chrome.permissions.contains({ origins: ["<all_urls>"] })) await chrome.permissions.remove({ origins }).catch(() => {});
+  return { ok: true };
+}
+
+// What goes out: the person's words and where they point. No pictures, no HTML,
+// and no query string, which can hold tokens.
+const short = (s, n) => { s = (s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
+const outgoing = (c) => ({
+  comment: c.comment, for: c.for || "", written_at: c.at, kind: c.kind,
+  page: { url: c.page.url.split(/[?#]/)[0], title: c.page.title },
+  elements: c.elements.slice(0, 5).map((e) => ({ tag: e.tag, selector: e.selector, text: short(e.name || e.text, 160), heading: e.heading || "", components: e.components.slice(0, 5), source: e.source || "" })),
+});
+function message(list) {
+  // Slack's three special characters. Without this, a page or a comment could notify a whole channel.
+  const safe = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const code = (s) => "`" + safe(s.replace(/`/g, "'")) + "`";
+  const parts = list.map((c, i) => [
+    `*${i + 1}.* ${safe(short(c.page.title, 100))} ${safe(c.page.url)}`,
+    ...c.comment.split("\n").map((l) => "> " + safe(l)),
+    ...c.elements.map((e) => [`${code(e.tag)} at ${code(e.selector)}`, e.text && `"${safe(e.text)}"`, e.components.length && `React: ${safe(e.components.join(" < "))}`, e.source && `Source: ${safe(e.source)}`].filter(Boolean).join(", ")),
+  ].join("\n"));
+  // Slack cuts a message at 40,000 characters. Leave out whole comments instead, and say so.
+  let n = 0, size = 0;
+  while (n < parts.length && (size += parts[n].length + 2) < 35000) n++;
+  const head = `*${list.length} page comment${list.length === 1 ? "" : "s"}* from Chrome`;
+  return [head, ...parts.slice(0, n), ...(n < parts.length ? [`${parts.length - n} more did not fit in this message.`] : [])].join("\n\n");
+}
+async function postTo(address, comments) {
+  const host = new URL(address.url).host, list = comments.map(outgoing), text = message(list);
+  if (!await chrome.permissions.contains({ origins: [patternOf(address.url)] })) return `Chrome no longer allows posting to ${host}. Remove it in Settings and add it again`;
+  const body = host === "hooks.slack.com" ? { text } : { source: "page-comments", version: 1, text, comments: list };
+  try {
+    const r = await fetch(address.url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(15000) });
+    if (r.ok) return "";
+    const said = short((await r.text().catch(() => "")).replace(/<[^>]*>/g, " "), 80);
+    return `${host} answered ${r.status}${said ? `: ${said}` : ""}`;
+  } catch (e) {
+    return e.name === "TimeoutError" ? `${host} did not answer in time` : `${host} could not be reached`;
+  }
+}
+// Posts each comment to the addresses chosen for its own site, or only to those in `ids`.
+async function post(comments, ids) {
+  const jobs = (await addresses()).filter((a) => !ids || ids.includes(a.id))
+    .map((a) => ({ a, list: comments.filter((c) => a.sites.includes(siteOf(c.page.url))) })).filter((j) => j.list.length);
+  return Promise.all(jobs.map(async ({ a, list }) => {
+    const error = await postTo(a, list);
+    return { id: a.id, name: a.name, ok: !error, error, comments: list.map((c) => c.id) };
+  }));
+}
+
 async function send(name, wake) {
   const { comments = [] } = await chrome.storage.local.get("comments");
   if (!comments.length) return { ok: false, error: "There are no comments to send yet." };
   // A comment made before a name was typed takes the one in the box now.
   for (const c of comments) c.for ||= name;
-  let reply;
-  try {
-    reply = await chrome.runtime.sendNativeMessage(HOST, { type: "save", comments, wake });
-  } catch (e) {
-    // Without the saver, the toolbar leaves the comments on the page instead.
-    const noSaver = /not found|forbidden/i.test(e.message);
-    return { ok: false, noSaver, error: `Not sent, your comments are kept. ${e.message}` };
+  const [saved, posts] = await Promise.all([
+    chrome.runtime.sendNativeMessage(HOST, { type: "save", comments, wake })
+      .then((r) => (r?.ok ? r : { error: r?.error ?? "" }), (e) => ({ error: e.message, noSaver: /not found|forbidden/i.test(e.message) })),
+    wake ? post(comments) : [],
+  ]);
+  const posted = new Set(posts.filter((p) => p.ok).flatMap((p) => p.comments));
+  if (!saved.ok && !posted.size) {
+    // Without the saver, the toolbar leaves the comments on the page instead, unless an address was to get them.
+    const why = posts.length ? posts.map((p) => `${p.name}: ${p.error}`).join("; ") + "." : saved.error;
+    return { ok: false, noSaver: saved.noSaver && !posts.length, error: `Not sent, your comments are kept. ${why}` };
   }
-  if (!reply?.ok) return { ok: false, error: `Not sent, your comments are kept. ${reply?.error ?? ""}` };
+  const done = comments.filter((c) => saved.ok || posted.has(c.id)), sent = new Set(done.map((c) => c.id));
   // Keep anything that was added while this batch was being saved.
-  const sent = new Set(comments.map((c) => c.id));
   const now = (await chrome.storage.local.get("comments")).comments ?? [];
   await chrome.storage.local.set({ comments: now.filter((c) => !sent.has(c.id)) });
   // Kept without its pictures, so that Copy prompt can still hand it over.
-  const last = { comments: comments.map(({ images, ...c }) => c), folders: reply.batches.flatMap((b) => b.folders) };
+  const last = { comments: done.map(({ images, ...c }) => c), folders: (saved.batches ?? []).flatMap((b) => b.folders) };
   await chrome.storage.local.set({ last });
-  return { ok: true, count: comments.length, batches: reply.batches };
+  const tried = new Set(posts.flatMap((p) => p.comments));
+  return { ok: true, count: done.length, batches: saved.batches ?? [], posts, unsaved: !saved.ok, kept: comments.length - done.length,
+    untold: saved.ok ? 0 : done.filter((c) => c.for).length, nowhere: comments.filter((c) => !c.for && !tried.has(c.id)).length };
+}
+// Try again in the toolbar: only the addresses that failed, so nobody gets the comments twice.
+async function repost(ids) {
+  const { last } = await chrome.storage.local.get("last");
+  return { ok: true, posts: await post(last?.comments ?? [], ids) };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
@@ -197,6 +292,9 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     hello: () => hello(sender.tab),
     // From the settings panel: connects a Claude session, or removes an agent.
     target: () => chrome.runtime.sendNativeMessage(HOST, { type: "target", name: msg.name, session: msg.session }),
+    addAddress: () => addAddress(msg, sender.url),
+    changeAddress: () => changeAddress(msg, sender.url),
+    repost: () => repost(msg.ids),
     update,
     // From setup.html, in the tab that becomes the page.
     tie: () => tie(sender.tab.id, msg.name).then(() => ({})),

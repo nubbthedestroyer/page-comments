@@ -22,6 +22,8 @@ detail to find the element in the code. It never sees your passwords, and needs 
 - Press **Send**. The first time on a site it asks who gets the comments, then it remembers. It never guesses, so one
   project's comments don't reach another project's agent. Send only shows up when an agent can get the comments.
 - Open **Settings** in the toolbar to connect a Claude session, or to change who gets a site's comments.
+- Have Send post comments to a web address too, such as a Slack channel's or an automation's. You add it in **Settings**,
+  for the sites you choose. This works without the add-on. See [INSTALL.md](INSTALL.md#optional-post-comments-to-slack-or-another-web-address).
 - Press **Copy prompt** and paste it to any agent. It holds the comments themselves, so it works without any setup. With
   the add-on it also says exactly which folders hold the screenshots and details. When Send can't reach an agent, the
   toolbar says so and points here.
@@ -66,8 +68,9 @@ pictures), where an agent that can read the page, such as Claude in Chrome, find
 
 ## Privacy
 
-Everything stays on your computer until you press Send to an agent. There is no server and no tracking. Pictures
-show the page as you see it, private data included, and they go to the agent you send them to. See
+Everything stays on your computer until you press Send. There is no server and no tracking. Pictures
+show the page as you see it, private data included, and they go to the agent you send them to. A web address you add gets
+no pictures. See
 [PRIVACY.md](PRIVACY.md).
 
 ## Working on it
@@ -75,6 +78,7 @@ show the page as you see it, private data included, and they go to the agent you
     python3 tests/test_host.py     # the add-on, about 10 seconds
     node tests/browser.js          # the whole thing in a throwaway browser; its first lines say how
     node tests/clear.js            # clearing and Copy prompt, in Chromium (needs playwright, macOS or Linux)
+    node tests/address.js          # posting to Slack and other addresses, with stand-ins for them (also needs openssl)
     store/build.sh                 # the zip to upload to the Chrome Web Store
 
 To try a change from this folder, run `bash install.sh`: the extension reloads itself once its toolbars are closed. To

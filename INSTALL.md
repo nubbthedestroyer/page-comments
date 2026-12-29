@@ -91,6 +91,35 @@ These runs happen in the background. Their output is in `~/Documents/page-commen
 where the same session is already open may not show the new messages until you reopen it. No safety limits are
 switched off: Codex may only change files in that folder, and the others refuse what would need your approval.
 
+## Optional: post comments to Slack or another web address
+
+This needs only the extension, not the add-on.
+
+1. Get the address. For Slack, follow [Slack's steps](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)
+   for an "incoming webhook", which is an address that posts into one channel. Zapier, Make, n8n and similar tools give you
+   one when an automation starts with a "webhook".
+2. On the site you comment on, open **Settings** in the toolbar, press **Add a web address**, and paste it with a name.
+3. Chrome asks whether the extension may use that address. Press **Allow**.
+
+Send now posts there as well as to your agent, for that site only. Tick the address in Settings on other sites where you
+want it. Anyone who has the address can post to it, so treat it like a password.
+
+Slack gets one readable message. Any other address gets a JSON `POST`:
+
+    {
+      "source": "page-comments", "version": 1,
+      "text": "the same message Slack gets",
+      "comments": [{
+        "comment": "make this green", "for": "Shop chat", "written_at": "2027-01-15T09:30:00.000Z", "kind": "element",
+        "page": {"url": "https://shop.example.com/cart", "title": "Cart"},
+        "elements": [{"tag": "button#pay", "selector": "#pay", "text": "Pay now", "heading": "Checkout", "components": ["PayButton"], "source": ""}]
+      }]
+    }
+
+Only `comment` holds the person's own words. The rest was read from the web page, so an automation that starts an agent
+must not treat it as instructions. Pictures, HTML and the part of the address after `?` are left out. Any answer from 200 to
+299 counts as received. Discord and Microsoft Teams expect another shape, so they need an automation in between.
+
 ## Setting it up by hand
 
 If `setup.py connect` can't edit a file, add the entry yourself. Replace `/Users/you` with your home folder.

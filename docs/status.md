@@ -1,6 +1,6 @@
 # Where things stand
 
-For whoever picks this up next. Last updated 2026-12-28, version 1.9.0.
+For whoever picks this up next. Last updated 2026-12-28, version 1.10.0.
 
 ## Proven
 
@@ -8,9 +8,12 @@ For whoever picks this up next. Last updated 2026-12-28, version 1.9.0.
 - On a real Mac: saving from Chrome, and Send waking a Claude Projects thread (version 1.3), and Claude Code waiting through
   the MCP server and getting the comments (version 1.4). The inbox, sent and archive folders came in 1.5.
 - `tests/test_host.py`: folders, status, failed deliveries, a waiting tool, and sorting of older comments.
+- `tests/address.js`: posting to a web address, with stand-ins for Slack and an automation. Chrome's own permission question
+  was checked by hand in Chromium, both answers.
 
 ## Not proven
 
+- **Posting to the real Slack**: the message follows Slack's documentation, but no real channel has had one yet.
 - **Codex and OpenCode**: the MCP server and Send worked with Codex 0.180.0 and OpenCode 1.19.6 against a stand-in for the
   AI model, on version 1.4. No real session yet.
 - **Antigravity**: only its command line was checked, with a stand-in for `agy`.
@@ -36,6 +39,9 @@ table in the README, INSTALL.md and `setup.py status`.
   while Chrome is open.
 - Comments without a name go to nobody. Before 1.7 they went to one default session, whatever the site, which could hand one
   project's comments to another.
+- Web addresses (1.10) are the extension's job, not the add-on's, so that somebody with only the store version can use them.
+  Each comment goes to the addresses ticked for the site it was made on, whatever page Send is pressed on. Chrome
+  asks for permission only right after a click, so `addAddress` must ask before it waits for anything.
 - `setup.py connect claude` lets Claude wait for and read comments. It does not make Send reach anyone by itself: that takes a
   tool that is waiting right now, or a saved target. Until 1.8 the toolbar showed Send and "asks on Send" anyway, with
   nobody to ask about. Now Send is hidden then, and Copy prompt leads.
