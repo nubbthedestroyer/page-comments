@@ -35,7 +35,7 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  const mf=app+'/extension/manifest.json';const m=JSON.parse(fs.readFileSync(mf));m.host_permissions=['<all_urls>'];fs.writeFileSync(mf,JSON.stringify(m));
  c=await launch(app+'/extension');w=await sw(c);await new Promise(r=>setTimeout(r,1000));
  ok('new folder keeps id and settings',await w.evaluate(async()=>chrome.runtime.id+(await chrome.storage.local.get('marker')).marker)==='clffbconolbenkgpaplcghfjajkcdgnnkept','');
- ok('an upgrade keeps going without the welcome page',await w.evaluate(async()=>(await chrome.storage.local.get('agreed')).agreed)==='before 1.12'&&!c.pages().some(x=>/welcome/.test(x.url())),'');
+ ok('an upgrade keeps going without the welcome page',await w.evaluate(()=>agreed())&&!c.pages().some(x=>/welcome/.test(x.url())),'');
  ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.12.0','old script');
  const p=await c.newPage();await p.goto(url);
  const inject=()=>w.evaluate(async u=>{const [t]=(await chrome.tabs.query({})).filter(t=>t.url===u);await inject(t.id)},url);

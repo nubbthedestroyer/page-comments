@@ -24,14 +24,13 @@ async function badge(tabId, text) {
   await chrome.action.setBadgeText({ tabId, text }).catch(() => {});
 }
 
-// Nothing is recorded before the person has agreed to it on welcome.html.
-const agreed = async () => Boolean((await chrome.storage.local.get("agreed")).agreed);
+// Nothing is recorded before the person has agreed to it on welcome.html. Whoever
+// has any of these without that used it before 1.12, when there was no such page
+// and no store version, and keeps going.
+const agreed = async () => Object.keys(await chrome.storage.local.get(["agreed", "comments", "last", "addresses", "nameBySite"])).length > 0;
 const welcome = (query = "") => chrome.runtime.getURL("welcome.html") + query;
-chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === "install" && !await agreed()) await chrome.tabs.create({ url: welcome() });
-  // Whoever used it before there was a welcome page keeps going. None of those came from the store.
-  const [major, minor] = (previousVersion ?? "").split(".").map(Number);
-  if (reason === "update" && major === 1 && minor < 12) await chrome.storage.local.set({ agreed: "before 1.12" });
 });
 
 chrome.action.onClicked.addListener(async (tab) => {
