@@ -35,7 +35,7 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  const mf=app+'/extension/manifest.json';const m=JSON.parse(fs.readFileSync(mf));m.host_permissions=['<all_urls>'];fs.writeFileSync(mf,JSON.stringify(m));
  c=await launch(app+'/extension');w=await sw(c);await new Promise(r=>setTimeout(r,1000));
  ok('new folder keeps id and settings',await w.evaluate(async()=>chrome.runtime.id+(await chrome.storage.local.get('marker')).marker)==='clffbconolbenkgpaplcghfjajkcdgnnkept','');
- ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.10.0','old script');
+ ok('new background is running',await w.evaluate(()=>typeof VERSION!=='undefined'&&VERSION)==='1.11.0','old script');
  const p=await c.newPage();await p.goto(url);
  const inject=()=>w.evaluate(async u=>{const [t]=(await chrome.tabs.query({})).filter(t=>t.url===u);await inject(t.id)},url);
  const comment=async(sel,text)=>{await p.mouse.move(5,5);const b=await p.locator(sel).boundingBox();await p.mouse.move(b.x+5,b.y+5);await p.mouse.down();await p.mouse.up();await p.locator('textarea').waitFor();await p.locator('textarea').fill(text);await p.keyboard.press('Enter');await p.waitForTimeout(300)};
@@ -91,12 +91,12 @@ const openShadow=dir=>{const f=dir+'/picker.js';fs.writeFileSync(f,fs.readFileSy
  const xp=await c.newPage();await xp.goto('chrome://extensions');
  await xp.evaluate(on=>chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:on}),true);
  // 7. a newer version on disk: reloads itself, once
- for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.10.0','1.10.1'))}
+ for(const f of ['manifest.json','worker.js']){const q=app+'/extension/'+f;fs.writeFileSync(q,fs.readFileSync(q,'utf8').replace('1.11.0','1.11.1'))}
  // The add-on's open connection notices, with no toolbar needed.
  await p.waitForTimeout(4000);
  const q=await c.newPage();await q.goto('chrome-extension://clffbconolbenkgpaplcghfjajkcdgnn/setup.html');
  const h=await q.evaluate(()=>chrome.runtime.sendMessage({type:'hello'}).catch(e=>({version:String(e)})));
- ok('reloads itself into the new version',h.version==='1.10.1',JSON.stringify(h));
+ ok('reloads itself into the new version',h.version==='1.11.1',JSON.stringify(h));
  ok('settings survive the reload',await q.evaluate(async()=>(await chrome.storage.local.get('marker')).marker)==='kept','');
  const p2=await c.newPage();await p2.goto(url+'&b=1');
  // 7b. the button, as a store install would see it: the toolbar can't tell the difference

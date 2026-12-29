@@ -1,6 +1,6 @@
 # Where things stand
 
-For whoever picks this up next. Last updated 2026-12-28, version 1.10.0.
+For whoever picks this up next. Last updated 2026-12-29, version 1.11.0.
 
 ## Proven
 

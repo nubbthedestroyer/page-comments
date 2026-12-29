@@ -29,7 +29,7 @@ detail to find the element in the code. It never sees your passwords, and needs 
   toolbar says so and points here.
 - Press the comment count, such as **3 comments on 2 pages**, to see what Send and Copy prompt will include. Clear one comment,
   one page or everything there, with Undo. Comments already handed over can be cleared too, so Copy prompt stops repeating
-  them. Their saved files stay.
+  them. Their saved files stay. The **✕** beside the count deletes all of them at once, after asking.
 - Send to a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
 
 | Tool | Status |

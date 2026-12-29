@@ -53,6 +53,12 @@
   .list .page { margin-top: 10px; padding-top: 8px; border-top: 1px solid #3f3f46; color: #a1a1aa; }
   .list .words { padding: 2px 0 2px 8px; }
   .list .b { padding: 3px 8px; }
+  .split { display: flex; gap: 1px; }
+  .split .ready { border-radius: 6px 0 0 6px; }
+  .split .wipe { border-radius: 0 6px 6px 0; padding: 6px 9px; }
+  .sure { position: fixed; pointer-events: auto; width: 250px; padding: 12px; background: #18181b; color: #fafafa; border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  button.b.danger { background: #b91c1c; }
+  button.b.danger:hover { background: #dc2626; }
   .row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
   [hidden] { display: none !important; }
 </style>
@@ -64,11 +70,15 @@
   <div class="row"><button class="b del" hidden>Delete</button><button class="b cancel">Cancel</button><button class="b on save">Save</button></div>
 </div>
 <div class="list" role="dialog" aria-label="Comments ready to hand over" hidden></div>
+<div class="sure" role="alertdialog" aria-label="Delete all comments" aria-describedby="sure" hidden>
+  <div id="sure">Are you sure you want to delete your comments?</div>
+  <div class="row"><button class="b no">Cancel</button><button class="b danger yes">Delete</button></div>
+</div>
 <div class="bar" role="toolbar" aria-label="Page comments">
   <button class="b pick"></button><span class="msg" role="status"></span>
   <button class="b undo" hidden>Undo</button>
   <span class="ask" role="group" aria-label="Who gets these?" hidden></span>
-  <button class="b ready" aria-expanded="false" title="See what Copy prompt will include, and clear it" hidden></button>
+  <span class="split" hidden><button class="b ready" aria-expanded="false" title="See what Copy prompt will include, and clear it"></button><button class="b wipe" title="Delete all comments" aria-label="Delete all comments">✕</button></span>
   <button class="b copy" title="Copy your comments, and where their files are, as a message you can paste to any agent">Copy prompt</button>
   <button class="b on send" hidden></button>
   <button class="b icon gear" title="Settings" aria-label="Settings" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
@@ -105,7 +115,7 @@
   const ui = { box: $(".box"), tag: $(".tag"), pins: $(".pins"), card: $(".card"), what: $(".what"), text: $("textarea"),
     del: $(".del"), pick: $(".pick"), msg: $(".msg"), send: $(".send"), copy: $(".copy"), bar: $(".bar"), ask: $(".ask"),
     gear: $(".gear"), panel: $(".panel"), about: $(".about"), agents: $(".agents"), add: $(".add"), leave: $(".leave"), form: $("form"), wrong: $(".panel .bad"), places: $(".places"), addPlace: $(".addplace"), placeForm: $("form.place"), oops: $(".oops"), version: $(".version span"), update: $(".version button"),
-    list: $(".list"), ready: $(".ready"), undo: $(".undo") };
+    list: $(".list"), ready: $(".ready"), split: $(".split"), wipe: $(".wipe"), sure: $(".sure"), undo: $(".undo") };
   const css = document.createElement("style");
   css.textContent = "html.page-comments-on, html.page-comments-on * { cursor: crosshair !important } html.page-comments-on iframe { pointer-events: none !important }";
 
@@ -299,8 +309,8 @@
     ui.send.disabled = !comments.length || busy;
     ui.copy.classList.toggle("main", !canSend() && comments.length > 0);
     const next = comments.length ? comments : last?.comments ?? [];
-    ui.ready.hidden = !next.length;
-    ui.ready.disabled = busy;
+    ui.split.hidden = !next.length;
+    ui.ready.disabled = ui.wipe.disabled = busy;
     ui.ready.textContent = comments.length ? count(next) : `Last ${count(next)}`;
     if (!next.length) closeList();
     else if (!ui.list.hidden) drawList();
@@ -347,7 +357,7 @@
     ui.list.replaceChildren(...rows);
     ui.list.scrollTop = top;
   }
-  function closeList() { ui.list.hidden = true; ui.ready.setAttribute("aria-expanded", "false"); }
+  function closeList() { ui.list.hidden = ui.sure.hidden = true; ui.ready.setAttribute("aria-expanded", "false"); }
   // Redrawing the list removes the button that was pressed, so the keyboard goes to Undo.
   function offerUndo(text, act) {
     say(text);
@@ -359,27 +369,42 @@
     ui.undo.onclick = act;
     ui.undo.focus();
   }
-  async function clear(list) {
+  async function remove(verb, list, old) {
     const ids = new Set(list.map((c) => c.id)), all = await stored();
     const gone = all.filter((c) => ids.has(c.id));
-    await save(all.filter((c) => !ids.has(c.id)));
-    offerUndo(`Cleared ${count(gone)}.`, async () => {
+    if (gone.length) await save(all.filter((c) => !ids.has(c.id)));
+    if (old) await chrome.storage.local.remove("last");
+    offerUndo(`${verb} ${count(gone.length || !old ? gone : old.comments)}.`, async () => {
       const now = await stored();
-      await save([...now, ...gone.filter((g) => !now.some((c) => c.id === g.id))].sort((a, b) => a.at.localeCompare(b.at)));
+      if (gone.length) await save([...now, ...gone.filter((g) => !now.some((c) => c.id === g.id))].sort((a, b) => a.at.localeCompare(b.at)));
+      if (old && !(await chrome.storage.local.get("last")).last) await chrome.storage.local.set({ last: old });
     });
   }
-  async function clearLast() {
-    const { last: gone } = await chrome.storage.local.get("last");
-    if (!gone) return;
-    await chrome.storage.local.remove("last");
-    offerUndo(`Cleared ${count(gone.comments)}.`, async () => {
-      if (!(await chrome.storage.local.get("last")).last) await chrome.storage.local.set({ last: gone });
-    });
-  }
+  const clear = (list) => remove("Cleared", list);
+  const clearLast = async () => { const { last: old } = await chrome.storage.local.get("last"); if (old) await remove("Cleared", [], old); };
+  ui.wipe.onclick = () => {
+    if (!ui.sure.hidden) return closeList();
+    closeAsk();
+    closePanel();
+    closeList();
+    ui.sure.hidden = false;
+    const b = ui.split.getBoundingClientRect();
+    Object.assign(ui.sure.style, { left: Math.max(8, b.right - ui.sure.offsetWidth) + "px", bottom: innerHeight - ui.bar.getBoundingClientRect().top + 8 + "px" });
+    ui.sure.querySelector(".yes").focus();
+  };
+  ui.sure.querySelector(".no").onclick = () => { closeList(); ui.wipe.focus(); };
+  // Also what was handed over before. Otherwise the button would come back with those, as if nothing was deleted.
+  ui.sure.querySelector(".yes").onclick = async () => {
+    closeList();
+    if (editing) closeCard();
+    const { last: old } = await chrome.storage.local.get("last");
+    await remove("Deleted", await stored(), old);
+  };
   ui.ready.onclick = () => {
     if (!ui.list.hidden) return closeList();
     closeAsk();
     closePanel();
+    closeList();
     drawList();
     ui.list.hidden = false;
     ui.ready.setAttribute("aria-expanded", "true");
@@ -417,6 +442,7 @@
   // Dialogs often pull focus back to themselves, which would stop the typing.
   function focus(e) { if (!ui.card.hidden || mine(e)) e.stopImmediatePropagation(); }
   function key(e) {
+    if (e.key === "Escape" && !ui.sure.hidden) { stop(e); if (e.type === "keydown") { closeList(); ui.wipe.focus(); } return; }
     if (mine(e) && !ui.card.hidden) {
       if (e.type !== "keydown") return;
       if (e.key === "Escape") { stop(e); closeCard(); }
