@@ -5,7 +5,7 @@ const HOST = "com.desktopninjas.page_comments";
 // a restart, while the manifest and the page scripts are new. So this file says
 // for itself which version it is. Keep it the same as in manifest.json. It was
 // background.js before 1.7; the new name is what made Chrome drop that copy.
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 
 async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["components.js"], world: "MAIN" });

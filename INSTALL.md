@@ -8,8 +8,10 @@ Command Line Tools: run `xcode-select --install` if `/usr/bin/python3 --version`
 
 ## 1. Install the add-on
 
-In a terminal, in the folder this file came in:
+In a terminal, get the files and install them:
 
+    git clone https://github.com/nubbthedestroyer/page-comments.git
+    cd page-comments
     bash install.sh
 
 This puts everything in one folder, `~/Documents/page-comments`: your comments, and the program in `app/`. To save
@@ -29,8 +31,7 @@ comments are new, sent and finished.
 
 While Chrome is open, your Mac then looks at the `main` branch on GitHub every minute, installs what is new, and the
 extension reloads itself. If a comment toolbar is open, the icon says **new** and the reload waits until you close it.
-This runs whatever is on that branch, so turn it on only if you trust everyone who can change it. It uses the sign-in
-that `git` already has on your Mac.
+This runs whatever is on that branch, so turn it on only if you trust everyone who can change it.
 
 **Check for updates** in the toolbar's settings does it once, right away. For an install from the Chrome Web Store, that
 button asks Chrome instead, and this script isn't needed for the extension.
@@ -151,6 +152,16 @@ If `setup.py connect` can't edit a file, add the entry yourself. Replace `/Users
     {"mcpServers": {"page-comments": {"command": "/usr/bin/python3",
       "args": ["/Users/you/Documents/page-comments/app/host/comments_mcp.py"],
       "env": {"PAGE_COMMENTS_WAIT": "1500"}, "timeoutSeconds": 1600}}}
+
+## Remove it
+
+1. `setup.py disconnect all` takes it out of your coding tools.
+2. Press **Remove** on its card in `chrome://extensions`. This also deletes comments you have not handed over.
+3. Delete `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.desktopninjas.page_comments.json`.
+4. Delete `~/Documents/page-comments/app`. The rest of that folder is your saved comments: keep it or delete it.
+
+If something doesn't work, see
+[troubleshooting](https://github.com/nubbthedestroyer/page-comments/blob/main/docs/troubleshooting.md).
 
 ## For a coding tool asked to install this
 

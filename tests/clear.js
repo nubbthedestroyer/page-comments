@@ -104,6 +104,31 @@ const server = http.createServer((q, r) => {
   ({ said, text } = await copied());
   ok("then the prompt holds no old comments", !/make this green|wrong label/.test(text) && /There are none yet/.test(said), said + text);
 
+  // The ✕ on the count button deletes everything, after a question.
+  await open("/cart");
+  await comment("#pay", "one");
+  await copied();
+  await comment("#total", "two");
+  await open("/account");
+  await comment("#pay", "three");
+  await press(".wipe");
+  ok("asks before it deletes", await p.locator(".sure").isVisible() && /Are you sure you want to delete your comments\?/.test(await p.locator(".sure").innerText()), "no question");
+  await shot("4-sure");
+  await p.keyboard.press("Escape");
+  ok("Escape keeps them", !await p.locator(".sure").isVisible() && (await stored("comments")).length === 2, await ready());
+  await press(".wipe"); await press(".sure .no");
+  ok("Cancel keeps them", !await p.locator(".sure").isVisible() && (await stored("comments")).length === 2, await ready());
+  await press(".wipe"); await press(".sure .yes");
+  ok("Delete removes all, also the ones handed over", await ready() === "" && !await p.locator(".wipe").isVisible() && !(await stored("comments")).length && !await stored("last") && /^Deleted 2 comments on 2 pages/.test(await msg()), await msg());
+  await press(".undo");
+  ok("Undo puts all of it back", (await stored("comments")).map((x) => x.comment).join() === "two,three" && (await stored("last")).comments[0].comment === "one", await ready());
+  await press(".wipe"); await press(".sure .yes");
+  await comment("#pay", "four");
+  await copied();
+  await shot("5-last");
+  await press(".wipe"); await press(".sure .yes");
+  ok("works on Last 1 comment", await ready() === "" && !await stored("last") && /^Deleted 1 comment\./.test(await msg()), await msg());
+
   // The add-on gone.
   fs.rmSync(hostFile);
   await open("/cart");
