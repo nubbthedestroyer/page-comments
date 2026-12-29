@@ -45,13 +45,15 @@ address of a page the person comments on, which falls under website content and 
 ## Files
 
 - `build.sh` makes `dist/page-comments-<version>.zip`, without the `key` that fixes the id for local installs.
-- `screenshots/`: 1280x800, made with an invented shop. They show the toolbar from before 1.7, so take new ones first.
+- `screenshots/`: 1280x800, made with an invented shop. Taken with version 1.11.
 - Icon: `extension/icons/128.png`.
 
 ## Before submitting
 
-1. **A public privacy policy address.** The form asks for a link, so `PRIVACY.md` has to be somewhere public.
-2. **A public place to get the add-on.** Store users need `install.sh` and `host/`, and this repo is private.
+1. **A public privacy policy address.** The form asks for a link, and `PRIVACY.md` in this repository can be it once
+   the repository is public.
+2. **A public place to get the add-on.** Store users need `install.sh` and `host/`. A public repository covers that for people
+   who know git; everyone else needs a real installer, see `docs/status.md`.
 3. **The store's extension id.** The store gives the extension a new id. Installs need it, so put it in `STORE_ID` in
    `install.sh` before release.
 4. **The name.** It leaves "Claude" out on purpose. Anthropic lets others say in plain text what a product works with,
