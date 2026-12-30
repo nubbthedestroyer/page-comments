@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Your cart - Juniper Goods</title>
+<!-- An invented shop, for the pictures in the README. ?done shows it after the agent's change. -->
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,sans-serif;background:#faf9f6;color:#1c1917}
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 40px;background:#fff;border-bottom:1px solid #e9e5dc}
+.logo{font:700 19px/1 "Inter Display",Inter,sans-serif;letter-spacing:-.02em;color:#14532d}nav{display:flex;gap:26px;color:#6b645a;font-size:14px}
+main{display:grid;grid-template-columns:1fr 296px;gap:32px;padding:26px 40px}h1{font:700 27px/1.2 "Inter Display",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 14px}
+.item{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #e9e5dc;border-radius:12px;padding:11px 18px 11px 11px;margin-bottom:11px}
+.art{width:78px;height:78px;border-radius:8px;display:block}.name{flex:1;font-weight:600}.name small{display:block;font-weight:400;color:#7a7266;font-size:13px}.price{font-weight:600}
+aside{background:#fff;border:1px solid #e9e5dc;border-radius:12px;padding:18px 20px 20px;height:fit-content}h2{font:700 17px/1.2 "Inter Display",Inter,sans-serif;margin:0 0 12px}
+.row{display:flex;justify-content:space-between;margin:7px 0;color:#57514a}.total{color:#1c1917;font-weight:700;border-top:1px solid #e9e5dc;padding-top:10px;margin-top:11px}
+.pay{width:100%;border:0;border-radius:8px;padding:12px;margin-top:12px;font:600 15px/1.4 Inter,sans-serif;background:#d6d1c7;color:#f5f3ee}
+.done .pay{background:#14532d;color:#fff}
+</style>
+<header><span class="logo">Juniper Goods</span><nav><span>Shop</span><span>Orders</span><span>Hi, Sam</span></nav></header>
+<main><section><h1>Your cart</h1>
+<div class="item"><svg class="art" viewBox="0 0 78 78"><rect width="78" height="78" fill="#dfe9d8"/><path d="M53 33h5a7 7 0 0 1 0 17h-6" fill="none" stroke="#5f7f57" stroke-width="5"/><path d="M22 25h32v27a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8z" fill="#7a9b70"/><path d="M22 25h32v9H22z" fill="#93b189"/></svg><div class="name">Stoneware mug<small>Moss green, 12 oz</small></div><span class="price">$24.00</span></div>
+<div class="item"><svg class="art" viewBox="0 0 78 78"><rect width="78" height="78" fill="#f4e3cd"/><path d="M19 22h31v38H19z" fill="#e7b684"/><path d="M28 17h31v38H28z" fill="#fff8ee"/><path d="M28 23h31M28 27h31M28 46h31M28 50h31" stroke="#d08a4b" stroke-width="2"/></svg><div class="name">Linen tea towel<small>Set of two</small></div><span class="price">$18.00</span></div>
+<div class="item"><svg class="art" viewBox="0 0 78 78"><rect width="78" height="78" fill="#d9e4ef"/><path d="M25 30a14 14 0 0 1 28 0" fill="none" stroke="#34526f" stroke-width="4"/><path d="M53 40l12-8" stroke="#46698c" stroke-width="6" stroke-linecap="round"/><path d="M20 58c0-17 6-27 19-27s19 10 19 27a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z" fill="#46698c"/><circle cx="39" cy="28" r="4" fill="#34526f"/></svg><div class="name">Enamel kettle<small>1.5 quarts</small></div><span class="price">$62.00</span></div>
+</section><aside><h2>Summary</h2><div class="row"><span>Subtotal</span><span>$104.00</span></div><div class="row"><span>Shipping</span><span>$6.00</span></div><div class="row total"><span>Total</span><span>$110.00</span></div><button class="pay">Check out</button></aside></main>
+<script>
+if (location.search === "?done") document.documentElement.classList.add("done");
+// What React's development build leaves on an element, so the pictures show what a real app gives.
+function CheckoutButton() {} function OrderSummary() {} function CartPage() {}
+const up = (type, parent, source) => ({ type, return: parent, _debugSource: source });
+document.querySelector(".pay").__reactFiber$shop = up("button", up(CheckoutButton, up(OrderSummary, up(CartPage, null)), { fileName: "src/cart/CheckoutButton.tsx", lineNumber: 12 }));
+</script>
