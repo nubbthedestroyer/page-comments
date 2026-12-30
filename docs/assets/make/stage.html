@@ -1,0 +1,111 @@
+<!doctype html><meta charset="utf-8">
+<!-- Draws the README's images. render.js opens it as stage.html?hero, ?demo, ?gets, ?social or ?buttons, and calls draw(seconds). -->
+<style>
+:root{--ink:#111827;--soft:#475569;--blue:#2563eb;--ground:#e9f0ff;--bar:#18181b}
+*{box-sizing:border-box}body{margin:0;background:transparent;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+.stage{position:relative;width:1280px;overflow:hidden;background:var(--ground)}
+.big{font:700 60px/1.12 "Inter Display",Inter,sans-serif;letter-spacing:-.032em;margin:0}
+.marked{position:relative;display:inline-block;padding:0 10px;margin-left:-10px}
+.marked::before{content:"";position:absolute;inset:-1px -2px -5px;border:3px solid var(--blue);border-radius:5px;background:rgba(37,99,235,.09)}
+.pin{position:absolute;display:grid;place-items:center;width:34px;height:34px;border-radius:50% 50% 50% 5px;background:var(--blue);border:3px solid #fff;color:#fff;font:600 15px/1 Inter,sans-serif;box-shadow:0 2px 7px rgba(15,23,42,.35)}
+.window{position:absolute;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(30,58,138,.14),0 22px 48px -12px rgba(30,58,138,.32)}
+.top{height:34px;display:flex;align-items:center;gap:7px;padding:0 13px;background:#dfe4ee}.top i{width:10px;height:10px;border-radius:50%;background:#b3bccd}
+.top span{margin:0 auto;padding:2px 90px;border-radius:7px;background:#f6f8fc;color:#64748b;font-size:12.5px}
+.shot{position:absolute;inset:34px 0 0;width:100%}
+.cursor{position:absolute;width:26px;z-index:9;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.term{position:absolute;border-radius:12px;background:var(--bar);color:#d4d4d8;font:13.5px/1.62 "DejaVu Sans Mono",monospace;box-shadow:0 22px 48px -12px rgba(15,23,42,.5);overflow:hidden}
+.term .t{height:34px;display:flex;align-items:center;justify-content:center;background:#27272a;color:#a1a1aa;font:12.5px Inter,sans-serif}
+.term .in{padding:13px 17px;white-space:pre-wrap}.term b{color:#fff;font-weight:400}.term .c{color:#93c5fd}.term .g{color:#86efac}.term .r{color:#fca5a5}.term .d{color:#8b8b94}
+.brand{display:flex;align-items:center;gap:12px;font:700 21px/1 "Inter Display",Inter,sans-serif;letter-spacing:-.015em}.brand img{width:34px}
+</style>
+<body><script>
+const kind = location.search.slice(1), el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+const work = document.currentScript.ownerDocument.defaultView.name;  // the folder with the captures
+const icon = "../../../extension/icons/128.png";
+const CURSOR = `<svg class="cursor" viewBox="0 0 26 30"><path d="M3 2l19 14.2-8.600 1.300 5 9.200-4.200 2.200-4.800-9.300L3 25.500z" fill="#111" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg>`;
+const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+let draw = () => {}, length = 0;
+
+// A browser that plays captures. Each step: [seconds, picture]. The cursor glides to where it was in the next one.
+function player(box, at, steps) {
+  const [x, y, w] = box, k = w / 1000, h = Math.round(570 * k) + 34;
+  const win = el(`<div class="window" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="top"><i></i><i></i><i></i><span>localhost:3000/cart</span></div></div>`);
+  const cursor = el(CURSOR), pictures = {};
+  for (const [, name] of steps) if (!pictures[name]) { const i = el(`<img class="shot" src="${work}/${name}.png">`); pictures[name] = i; win.append(i); }
+  let t = 0; const line = steps.map(([s, name]) => { const from = t; t += s; return { from, to: t, name }; });
+  return { win, cursor, length: t, h, show(now) {
+    const i = Math.max(0, line.findIndex((s) => now < s.to)), s = now >= t ? line.at(-1) : line[i], next = line[line.indexOf(s) + 1] ?? s;
+    for (const [n, p] of Object.entries(pictures)) p.style.display = n === s.name ? "" : "none";
+    const a = at[s.name], b = at[next.name], glide = Math.min(.55, s.to - s.from), q = ease((now - (s.to - glide)) / glide);
+    cursor.style.left = x + (a[0] + (b[0] - a[0]) * q) * k - 3 + "px";
+    cursor.style.top = y + 34 + (a[1] + (b[1] - a[1]) * q) * k - 2 + "px";
+    return s;
+  } };
+}
+const typed = (name, n, s = .085) => Array.from({ length: n + 1 }, (_, i) => [i === n ? .55 : i ? s : .3, `${name}-${i}`]);
+
+async function setUp(at, count) {
+  if (kind === "hero" || kind === "social") {
+    const steps = [[.9, "h-idle"], [.7, "h-hover"], ...typed("h-type", count["h-type"]), [.75, "h-saved"], [3.1, "h-sent"], [2.6, "h-done"]];
+    const p = player([40, 226, 800], at, steps);
+    const s = el(`<div class="stage" style="height:${kind === "social" ? 640 : 742}px"></div>`);
+    s.append(el(`<div class="brand" style="position:absolute;left:872px;top:46px"><img src="${icon}">Page Comments</div>`));
+    s.append(el(`<h1 class="big" style="position:absolute;left:40px;top:34px">Show your coding agent<br><span class="marked" style="margin-top:9px"><span style="position:relative">what you mean.</span><span class="pin" style="left:-19px;top:-17px">1</span></span></h1>`));
+    s.append(el(`<div style="position:absolute;left:872px;top:98px;width:368px;font-size:18px;line-height:1.48;color:var(--soft)">Click anything on a page in your own Chrome and say what should change.</div>`));
+    const term = el(`<div class="term" style="left:872px;top:226px;width:368px;height:${p.h}px"><div class="t">Claude Code</div><div class="in"></div></div>`), inside = term.querySelector(".in");
+    s.append(p.win, term, p.cursor); document.body.append(s);
+    const sent = steps.slice(0, -2).reduce((n, [x]) => n + x, 0);
+    const words = [
+      [-99, `<b>&gt; Open localhost:3000/cart so I can\n  leave comments.</b>\n\n<span class="d">●</span> Opened in Chrome.\n`],
+      [sent + .3, `\n`],
+      [-99, `<span class="d">  Waiting for your comments…</span>\n`, sent + .3],
+      [sent + .3, `<span class="c">●</span> <b>1 comment from Chrome</b>\n  “Use the green from the logo, with\n  white text.”\n\n`],
+      [sent + 1.0, `<span class="d">  button.pay\n  src/cart/CheckoutButton.tsx:12</span>\n\n`],
+      [sent + 1.8, `<span class="d">●</span> Update CheckoutButton.tsx\n<span class="r">  - bg-stone-300 text-stone-100</span>\n`],
+      [sent + 2.2, `<span class="g">  + bg-green-900 text-white</span>\n\n`],
+      [sent + 3.1, `<span class="d">●</span> The button is green now.`]];
+    length = p.length;
+    draw = (t, page = t) => { p.show(page); inside.innerHTML = words.filter(([a, , z]) => t >= a && !(t >= z)).map((w) => w[1]).join(""); };
+  }
+  if (kind === "demo") {
+    const chapters = [
+      ["Point", "Point at anything", "Click an element or drag over an area. ↑ widens.", [[.6, "d-idle"], [.8, "d-hover1"], [.9, "d-hover2"], [.8, "d-hover3"]]],
+      ["Comment", "Say what should change", "Comment as much as you like, on as many pages as you like.", [...typed("d-type", count["d-type"]), [.7, "d-saved"], [.6, "d-drag0"], [.1, "d-drag1"], [.1, "d-drag2"], [.1, "d-drag3"], [.5, "d-drag4"], ...typed("d-area", count["d-area"]), [.7, "d-saved2"]]],
+      ["Review", "See everything before it goes", "Clear one comment, one page, or all of them.", [[2.4, "d-list"]]],
+      ["Send", "Choose who gets it", "It asks once for each site and never guesses.", [[2, "d-ask"], [1.7, "d-sent"]]],
+      ["Paste", "Or paste it to any agent", "Copy prompt works without any setup.", [[1, "d-copied"], [3.4, "d-copied"]]]];
+    const p = player([140, 36, 1000], at, chapters.flatMap((c) => c[3]));
+    const s = el(`<div class="stage" style="height:830px"></div>`), foot = el(`<div style="position:absolute;left:140px;right:140px;top:668px;display:grid;grid-template-columns:1fr auto;align-items:center;height:134px"><div><div class="h" style="font:700 36px/1.2 'Inter Display',Inter,sans-serif;letter-spacing:-.025em"></div><div class="p" style="font-size:19px;color:var(--soft);margin-top:5px"></div></div><div class="tabs" style="display:flex;gap:5px;background:#fff;border-radius:11px;padding:5px"></div></div>`);
+    const prompt = await (await fetch(work + "/prompt.txt")).text();
+    const paste = el(`<div class="term" style="left:560px;top:120px;width:640px;height:436px"><div class="t">Any coding agent</div><div class="in" style="font-size:13px"></div></div>`);
+    paste.querySelector(".in").textContent = "> " + prompt.split("\n").filter((l) => !/^I looked at it/.test(l)).join("\n").replace(/\n{3,}/g, "\n\n");
+    s.append(p.win, p.cursor, paste, foot); document.body.append(s);
+    let n = 0; const starts = chapters.map((c) => { const a = n; n += c[3].reduce((x, [y]) => x + y, 0); return a; });
+    length = p.length;
+    draw = (t) => {
+      p.show(t);
+      const i = starts.findLastIndex((a) => t >= a);
+      foot.querySelector(".h").textContent = chapters[i][1]; foot.querySelector(".p").textContent = chapters[i][2];
+      foot.querySelector(".tabs").innerHTML = chapters.map((c, j) => `<span style="padding:7px 15px;border-radius:7px;font-weight:600;font-size:15px;${i === j ? "background:var(--blue);color:#fff" : "color:var(--soft)"}">${c[0]}</span>`).join("");
+      const q = ease((t - starts[4] - .9) / .3);
+      paste.style.display = q ? "" : "none"; paste.style.transform = `translateY(${(1 - q) * 26}px)`;
+    };
+  }
+  if (kind === "gets") {
+    const e = (await (await fetch(work + "/comments.json")).json())[0], x = e.elements[0];
+    const row = (a, b) => `<div style="display:grid;grid-template-columns:150px 1fr;gap:18px;padding:11px 0;border-top:1px solid #dbe3f3"><span style="color:var(--soft)">${a}</span><span style="font:15px/1.55 'DejaVu Sans Mono',monospace">${b}</span></div>`;
+    document.body.append(el(`<div class="stage" style="height:660px">
+      <h1 class="big" style="position:absolute;left:56px;top:46px;font-size:50px">You write one line.<br>Your agent gets the rest.</h1>
+      <div class="window" style="left:56px;top:206px;width:500px;height:187px;background:url(${work}/h-hover.png) ${-645 * 1.5}px ${-202 * 1.5}px / 1500px auto"></div>
+      <div class="term" style="left:56px;top:424px;width:500px;height:180px;display:flex;flex-direction:column;justify-content:center;font:27px/1.32 Inter,sans-serif;color:#fff;padding:0 30px"><div style="font-size:15px;color:#a1a1aa;margin-bottom:9px">Your words</div>${e.comment}</div>
+      <div class="window" style="left:604px;top:206px;width:620px;height:398px;padding:13px 28px 0;font-size:16px"><div style="font-weight:600;font-size:18px;padding:7px 0 13px">Recorded for you</div>
+      ${row("Page", e.page.url.replace("http://", ""))}${row("Element", x.tag + " “" + x.text + "”")}${row("Selector", x.selector)}${row("React", x.components.join(" ‹ "))}${row("Source", x.source)}${row("Styles", x.styles["background-color"] + ", radius " + x.styles["border-radius"] + "…")}${row("Pictures", "the element, the whole window")}</div></div>`));
+  }
+  if (kind === "buttons") {
+    const b = (id, a, c, solid) => `<div id="${id}" style="display:inline-flex;align-items:center;gap:14px;height:64px;padding:0 24px 0 18px;border-radius:12px;margin:10px;${solid ? "background:#2563eb;color:#fff" : "background:#18181b;color:#fff"}">${solid ? '<svg width="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7 17 2.500-7.500L21 11z"/></svg>' : '<svg width="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>'}<span style="line-height:1.25"><b style="font-size:19px;font-weight:600">${a}</b><br><span style="font-size:14px;color:${solid ? "#dbeafe" : "#b4b4bd"}">${c}</span></span></div>`;
+    document.body.append(el(`<div>${b("try", "Try the extension", "Load it in Chrome, no setup", true)}${b("mac", "Install on a Mac", "Send straight to your agent")}</div>`));
+  }
+  await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => { throw new Error("no " + i.src); })));
+  return length;
+}
+</script>

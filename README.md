@@ -1,146 +1,105 @@
-# Page Comments for AI Coding Agents
+<p align="center">
+  <img src="docs/assets/hero.gif" width="100%" alt="Page Comments. Show your coding agent what you mean. Someone clicks a pale Check out button on a shop's page, writes “Use the green from the logo, with white text” and presses Send. Claude Code gets the comment with the button's source file, changes the code, and the button turns green.">
+</p>
 
-[![Test](https://github.com/nubbthedestroyer/page-comments/actions/workflows/test.yml/badge.svg)](https://github.com/nubbthedestroyer/page-comments/actions/workflows/test.yml)
+<p align="center">
+  Page Comments is a Chrome extension for giving feedback to Claude Code and other coding agents.<br>
+  Click what's wrong on the page, write a comment, and your agent gets your words, a picture and the element's place in the code.
+</p>
 
-Point at anything on a page in your own Chrome, write a comment, and send it straight to Claude or another
-coding agent.
+<p align="center">
+  <a href="#install"><img alt="Chrome 116 or later" src="https://img.shields.io/badge/Chrome-116%2B-2563EB?style=flat&labelColor=18181B&logo=googlechrome&logoColor=white"></a>
+  <a href="#install"><img alt="Local add-on for macOS" src="https://img.shields.io/badge/add--on-macOS-2563EB?style=flat&labelColor=18181B&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/nubbthedestroyer/page-comments/actions/workflows/test.yml"><img alt="Test status" src="https://github.com/nubbthedestroyer/page-comments/actions/workflows/test.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-2563EB?style=flat&labelColor=18181B"></a>
+</p>
 
-![A shop's cart page with the "Check out" button outlined, a comment box under it, and the Page Comments toolbar at the bottom](store/screenshots/1-comment.png)
+<p align="center">
+  <a href="#try-the-extension"><img src="docs/assets/button-try.png" height="64" alt="Try the extension: load it in Chrome, no setup"></a>
+  &nbsp;
+  <a href="#install-on-a-mac"><img src="docs/assets/button-mac.png" height="64" alt="Install on a Mac: send straight to your agent"></a>
+</p>
 
-**Contents:** [Why it exists](#why-it-exists) · [Quick start](#quick-start) · [What you can do](#what-you-can-do) ·
-[Which tools it works with](#which-tools-it-works-with) · [How it works](#how-it-works) · [Privacy](#privacy) ·
-[Documentation](#documentation) · [Contributing](#contributing) · [Licence](#licence)
+<p align="center">
+  <a href="INSTALL.md">Setup guide</a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="docs/troubleshooting.md">Troubleshooting</a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="CHANGELOG.md">What's new</a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/nubbthedestroyer/page-comments/issues">Report a bug</a>
+</p>
 
-## Why it exists
+## See it work
 
-Coding agents that check web pages often use a browser of their own. That gets in the way in two places:
+<p align="center">
+  <img src="docs/assets/demo.gif" width="100%" alt="A tour of the real extension in five steps. Point: elements are outlined as the mouse moves. Comment: a price and an area of the order summary each get a comment. Review: a list shows both before they go. Send: it asks who gets them. Paste: the copied prompt appears in another coding agent, with both comments and their selectors.">
+</p>
 
-- **Sign-ins.** Claude's built-in browser can't use the logins and saved passwords in your Chrome, so any page behind a
-  sign-in is hard to show it.
-- **Opening a window.** Claude Projects sometimes has trouble opening a browser window for you to comment in.
+## What it does
 
-Page Comments turns it around. You stay in the Chrome you already use, signed in as you are. You click an element or
-drag over an area, say what should change, and press **Send**. The agent gets your words, a picture, and enough
-detail to find the element in the code. It never sees your passwords, and needs no access to your browser.
+- **Works in the Chrome you already use.** You stay signed in, so you can comment on pages that an agent's own browser can't open. The agent never gets access to your browser.
+- **Finds the code for the agent.** Each comment carries the selector, text, styles and pictures, and on React pages the component names and, where React gives it, the source file and line.
+- **Sends to the right agent.** It asks once for each site and never guesses, so one project's comments don't end up in another.
+- **Lets agents ask you.** Say “Open localhost:3000 so I can leave comments”. Your agent opens the page and waits for you to press Send.
+- **Pastes anywhere.** **Copy prompt** turns your comments into a message for any agent, with nothing to set up.
+- **Posts to Slack, or starts an automation**, for the sites you choose. [How to set it up](INSTALL.md#optional-post-comments-to-slack-or-another-web-address).
+- **Keeps your comments on your computer** until you hand them over. There is no server, account or tracking ([privacy](PRIVACY.md)).
 
-## Quick start
+<p align="center">
+  <img src="docs/assets/what-your-agent-gets.png" width="100%" alt="You write one line, your agent gets the rest. Next to the comment “Use the green from the logo, with white text” is what was recorded: the page localhost:3000/cart, the element button.pay, its selector, the React components CheckoutButton, OrderSummary and CartPage, the source file src/cart/CheckoutButton.tsx line 12, its styles and two pictures.">
+</p>
 
-You need Google Chrome 116 or newer. It is not in the Chrome Web Store yet, so you load it from this repository:
+## Works with your agent
 
-    git clone https://github.com/nubbthedestroyer/page-comments.git
-    cd page-comments
+| Agent | How comments get there | Status |
+| --- | --- | --- |
+| Claude Code, and Claude Projects threads | Send | Tested in real use |
+| Codex, OpenCode, Antigravity | Send | Beta: tested with stand-ins, not yet in real use |
+| Anything else | Copy prompt | Works with any agent you can paste to |
 
-**Just the extension.** This is enough to comment and paste the result to any agent.
+## Install
+
+Page Comments isn't in the Chrome Web Store yet, so you load it from this repository.
+
+### Try the extension
+
+This is enough to comment and to use **Copy prompt**.
+
+```sh
+git clone https://github.com/nubbthedestroyer/page-comments.git
+```
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Press **Load unpacked** and choose the `extension` folder.
-3. Click the extension's icon on a web page, click something, write what should change, and press Enter.
-4. Press **Copy prompt** and paste it to your agent.
+2. Press **Load unpacked** and choose the `page-comments/extension` folder.
+3. Open a web page and click the extension's icon, or press Option+Shift+C (Alt+Shift+C).
 
-**With the local add-on, on a Mac.** This adds screenshots, saved files, and **Send** straight to an agent.
+It is tested on macOS and Linux, and hasn't been tried on Windows.
 
-    bash install.sh
-    /usr/bin/python3 ~/Documents/page-comments/app/host/setup.py connect claude
+### Install on a Mac
 
-Then load `~/Documents/page-comments/app/extension` as in step 2. [INSTALL.md](INSTALL.md) has every step, the other
-tools, and automatic updates.
+The local add-on saves screenshots and lets **Send** reach your agent. It needs Python 3.9, which comes with Apple's Command Line Tools.
 
-## What you can do
+```sh
+git clone https://github.com/nubbthedestroyer/page-comments.git
+bash page-comments/install.sh
+/usr/bin/python3 ~/Documents/page-comments/app/host/setup.py connect claude
+```
 
-**Comment**
+Then load the extension as above, but choose `~/Documents/page-comments/app/extension`. Start a new Claude Code session and say:
 
-- Click the extension's icon, or press Option+Shift+C (Alt+Shift+C), on any page. Click an element, or drag over an area.
-- Press ↑ to widen the choice to the element around it, and ↓ to go back. Esc pauses, so that you can use the page.
-- Click a numbered pin to change or delete that comment.
-- Let an agent open a page for you with the toolbar on, and wait for your comments.
+> Open http://localhost:3000 so I can leave page comments.
 
-**Hand the comments over**
+For another tool, write `codex`, `opencode` or `antigravity` instead of `claude`. The [setup guide](INSTALL.md) covers automatic updates, sending to a session that isn't waiting, and removing it all.
 
-- Press **Send**. The first time on a site it asks who gets the comments, then it remembers. It never guesses, so one
-  project's comments don't reach another project's agent. Send only shows up when somebody can get the comments.
-- Press **Copy prompt** and paste it to any agent. It holds the comments themselves, so it works without any setup. With
-  the add-on it also says exactly which folders hold the screenshots and details. When Send can't reach an agent, the
-  toolbar says so and points here.
-- Have Send post comments to a web address too, such as a Slack channel's or an automation's. You add it in **Settings**,
-  for the sites you choose. This works without the add-on. See
-  [INSTALL.md](INSTALL.md#optional-post-comments-to-slack-or-another-web-address).
-- Send to a Claude Code cloud session, or start or continue a session in another tool, by pressing Send.
+## Docs
 
-**Keep track**
-
-- Press the comment count, such as **3 comments on 2 pages**, to see what Send and Copy prompt will include. Clear one
-  comment, one page or everything there, with Undo. The ✕ next to the count deletes them all, after asking.
-- Comments already handed over can be cleared too, so Copy prompt stops repeating them. Their saved files stay.
-
-| What is ready to go | Who gets it |
-| --- | --- |
-| ![The list of comments that Copy prompt and Send will include](store/screenshots/2-list.png) | ![The settings, with agents and web addresses for this site](store/screenshots/3-settings.png) |
-
-## Which tools it works with
-
-| Tool | Status |
-| --- | --- |
-| Claude Code, and Claude Projects threads | Tested in real use |
-| Codex | Beta |
-| OpenCode | Beta |
-| Antigravity | Beta |
-| Any other agent | Paste what **Copy prompt** gives you |
-
-Beta means the support is built and tested against stand-ins, but not proven in real use yet. The toolbar marks those
-tools as beta too.
-
-**On which computers.** The add-on is for a Mac with Google Chrome. The extension alone has no Mac-only parts: it
-is tested on Linux with Chromium, and has not been tried on Windows.
-
-## How it works
-
-1. The extension puts a toolbar on the page. When you pick an element it records a picture, and what helps to find the element in the
-   code: selector, text, styles, and React component and source file where it can.
-2. Send passes your comments to the local add-on, a small Python program that Chrome starts. It saves them in
-   `~/Documents/page-comments` and hands them to the agent you chose.
-3. The agent reads them, makes the changes, and files the comments as finished.
-
-The folder a comment is in says how far it is:
-
-- `inbox/`: no agent has been given these yet, or the delivery failed
-- `sent/`: an agent has them
-- `archive/`: finished
-
-Without the add-on, comments go out by Copy prompt or to a web address. **Settings** can also leave them in the page
-itself, for an agent that can read it, such as Claude in Chrome.
-
-| Part | What it is |
-| --- | --- |
-| `extension/` | The Chrome extension: the toolbar, the pictures and the element details. |
-| `host/` | The local add-on: `host.py` saves and delivers, `comments_mcp.py` lets coding tools wait for and read comments, `setup.py` connects them, `update.py` installs new versions. |
-| `tests/` | Tests for the add-on, and for the real extension in a throwaway browser. |
-| `docs/` | How it is built, what is proven, and help when something fails. |
-| `store/` | What a Chrome Web Store listing needs. |
-
-## Privacy
-
-There is no server, account or tracking. Comments stay on your computer until you hand them over. Pictures show the page as you
-see it, private data included, and they go to the agent you send them to. A web address you add gets no pictures. See
-[PRIVACY.md](PRIVACY.md), and [SECURITY.md](SECURITY.md) for what the parts can reach and how to report a problem.
-
-## Documentation
-
-| To | Read |
-| --- | --- |
-| Install it, connect a tool, post to Slack, update or remove it | [INSTALL.md](INSTALL.md) |
-| Fix something that doesn't work | [docs/troubleshooting.md](docs/troubleshooting.md) |
-| Understand the saved files, or read them from a script | [docs/comments-folder.md](docs/comments-folder.md) |
-| Understand the code | [docs/architecture.md](docs/architecture.md) |
-| See what is proven, what isn't, and what comes next | [docs/status.md](docs/status.md) |
-| See what changed in each version | [CHANGELOG.md](CHANGELOG.md) |
+[Setup guide](INSTALL.md) · [Troubleshooting](docs/troubleshooting.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [The comments folder](docs/comments-folder.md) · [How it's built](docs/architecture.md) · [What's proven and what's next](docs/status.md) · [Changelog](CHANGELOG.md)
 
 ## Contributing
 
-Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to run a change and test it.
+Bug reports and pull requests are welcome. There is nothing to build: [CONTRIBUTING.md](CONTRIBUTING.md) says how to run a change and test it. Please report security problems [privately](SECURITY.md).
 
 ## Licence
 
-[MIT](LICENSE). You may use, change and share it, as long as you keep the copyright notice.
-
-Page Comments is an independent project. It is not made, endorsed or sponsored by Anthropic, OpenAI, Google or the
-makers of OpenCode. Their product names belong to them.
+[MIT](LICENSE). Page Comments is an independent project. It is not made, endorsed or sponsored by Anthropic, OpenAI, Google or the makers of OpenCode, and their product names belong to them.
