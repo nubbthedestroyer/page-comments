@@ -4,7 +4,7 @@
 
 <p align="center">
   Page Comments is a Chrome extension for giving feedback to Claude Code and other coding agents.<br>
-  Click what's wrong on the page, write a comment, and your agent gets your words, a picture and the element's place in the code.
+  Your agent gets your words, a picture, and what it needs to find that element in the code.
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@
 - **Finds the code for the agent.** Each comment carries the selector, text, styles and pictures, and on React pages the component names and, where React gives it, the source file and line.
 - **Sends to the right agent.** It asks once for each site and never guesses, so one project's comments don't end up in another.
 - **Lets agents ask you.** Say “Open localhost:3000 so I can leave comments”. Your agent opens the page and waits for you to press Send.
-- **Pastes anywhere.** **Copy prompt** turns your comments into a message for any agent, with nothing to set up.
+- **Pastes anywhere.** Copy prompt turns your comments into a message for any agent, with nothing to set up.
 - **Posts to Slack, or starts an automation**, for the sites you choose. [How to set it up](INSTALL.md#optional-post-comments-to-slack-or-another-web-address).
 - **Keeps your comments on your computer** until you hand them over. There is no server, account or tracking ([privacy](PRIVACY.md)).
 

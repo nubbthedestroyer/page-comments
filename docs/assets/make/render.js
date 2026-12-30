@@ -13,7 +13,7 @@ async function one(kind) {
   const length = await p.evaluate(([a, c]) => setUp(a, c), [at, count]);
   if (kind === "buttons") for (const id of ["try", "mac"]) await p.locator("#" + id).screenshot({ path: `${OUT}/button-${id}.png`, omitBackground: true });
   else if (kind === "gets") await p.locator(".stage").screenshot({ path: OUT + "/what-your-agent-gets.png" });
-  else if (kind === "social") { await p.evaluate((t) => draw(t, 5.2), length); await p.locator(".stage").screenshot({ path: OUT + "/social-preview.png" }); }
+  else if (kind === "social") { await p.evaluate((t) => draw(t, 3.5), length); await p.locator(".stage").screenshot({ path: OUT + "/social-preview.png" }); }
   else {
     const dir = `${WORK}/frames-${kind}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
     const n = Math.round(length * FPS), box = await p.locator(".stage").boundingBox();
